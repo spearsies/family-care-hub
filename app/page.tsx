@@ -1,11 +1,12 @@
 "use client";
 import { useEffect, useState, useMemo } from "react";
-import { HeartHandshake, LayoutDashboard, CalendarDays, Wallet, ClipboardList, ContactRound, Sparkles, MessagesSquare, Building2, Plus, Search, RefreshCw, Pencil, Trash2, Check, AlertCircle, ShieldCheck, X, Menu, CalendarClock, Users, type LucideIcon } from "lucide-react";
+import { HeartHandshake, LayoutDashboard, CalendarDays, Wallet, ClipboardList, ContactRound, Sparkles, MessagesSquare, Building2, Plus, Search, RefreshCw, Pencil, Trash2, Check, AlertCircle, ShieldCheck, X, Menu, CalendarClock, Users, LogOut, type LucideIcon } from "lucide-react";
 import { sections, sectionById, Entry, Section } from "./data";
 import ScheduleCalendar from "./schedule-calendar";
 import { shiftValidation, nextOccurrence } from "./care-calendar";
 import { done, attention } from "./care-status";
 import FamilyAccess from "./family-access";
+import { SignIn } from "./sign-in";
 import * as api from "./care-client";
 import { ApiError, type Household, type Role } from "./care-client";
 
@@ -61,7 +62,7 @@ export default function CareHub(){
   if(id)window.localStorage.setItem(HOUSEHOLD_KEY,id);
   if(loaded){setData(loaded.data);setVersions(loaded.versions);setRole(loaded.role);setUpdatedAt(loaded.updatedAt);}else{setData({});setVersions({});}
  };
- const loadFailed=(e:unknown)=>{if(e instanceof ApiError&&e.status===401)setAuthRequired(true);setError((e as Error).message);};
+ const loadFailed=(e:unknown)=>{if(e instanceof ApiError&&e.status===401){setAuthRequired(true);setData({});setVersions({});setHouseholds(null);setHouseholdId("");setEdit(null);setRemove(null);setAccessOpen(false);}setError((e as Error).message);};
  const load=(preferred?:string)=>{setLoading(true);setError("");return fetchAll(preferred).then(applyAll).catch(loadFailed).finally(()=>setLoading(false));};
  // Load once on mount; later reloads go through load().
  // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -124,6 +125,7 @@ export default function CareHub(){
   return lines.map(f=>{let val=row[f.key];if(f.type==="date")val=dateText(val);if(f.type==="time")val=timeText(val);if(f.key==="amount")val=Number.isFinite(+val)?new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(+val):val;
   return <div className={"detail "+(f.type==="textarea"?"long":"")} key={f.key}><span>{f.label}</span>{f.type==="url"&&/^https?:\/\//i.test(val)?<a href={val} target="_blank" rel="noreferrer">{val}</a>:<p>{val}</p>}</div>});
  }
+ if(authRequired)return <SignIn/>;
  return <div className="shell">
   {nav&&<button className="scrim" aria-label="Close navigation" onClick={()=>setNav(false)}/>}
   <aside className={"sidebar "+(nav?"open":"")}><div className="brand"><span className="brand-icon"><HeartHandshake size={26}/></span><div><strong>Family Care</strong><span>COORDINATION HUB</span></div></div>
@@ -134,6 +136,7 @@ export default function CareHub(){
    <div className="nav-label">LOOKING AHEAD</div>
    {sections.slice(6).map(s=>{const Icon=icons[s.id];return <button key={s.id} onClick={()=>go(s.id)} className={"nav-item "+(page===s.id?"active":"")}><Icon size={20}/>{s.label}</button>})}
    {isReady&&<button onClick={()=>{setAccessOpen(true);setNav(false);}} className="nav-item"><Users size={20}/> Family access</button>}
+   {!authRequired&&households&&<button className="nav-item" onClick={async()=>{try{await api.signOut();}catch(e){setError((e as Error).message);}}}><LogOut size={20}/> Sign out</button>}
    <div className="sidebar-footer"><ShieldCheck size={20}/><div><strong>Private family space</strong><span>Keep sensitive documents elsewhere.</span></div></div>
   </aside>
   <main><header className="topbar"><button className="mobile-menu icon-btn" aria-label="Open navigation" onClick={()=>setNav(true)}><Menu size={23}/></button><div className="breadcrumb">{household?.name||"Family Care Hub"} <span>/</span> {section?.label||"Overview"}</div><div className="topbar-right"><span className="date-today">{dateText(today())}</span><button className="icon-btn" onClick={()=>load()} disabled={loading||saving} title="Refresh records" aria-label="Refresh records"><RefreshCw size={19}/></button></div></header>

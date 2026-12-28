@@ -22,6 +22,20 @@
       "when": 1798479068825,
       "tag": "0002_households",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1798483284032,
+      "tag": "0003_standalone_identities",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1798483553489,
+      "tag": "0004_standalone_auth_limits",
+      "breakpoints": true
     }
   ]
 }

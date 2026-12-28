@@ -159,3 +159,6 @@ Every care record belongs to one household (`households`, `household_members`, `
 - **Export:** owners and admins can download everything a household holds as JSON from Family access.
 
 Run `npm test` for the calendar, dashboard, household isolation, role and conflict tests. The household tests run the real API handlers against an in-memory SQLite database (`scripts/d1-shim.mjs`).
+
+### Standalone sign-in (development)
+See [the standalone authentication and rollout guide](docs/STANDALONE_AUTH.md) for the branded Google, Microsoft, Apple and email-code flow. Independent authentication must be configured and tested with a dedicated provider and a separate staging database before moving the existing care hub.
