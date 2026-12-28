@@ -1,5 +1,6 @@
 import { can, isRole, type Permission, type Role } from "./roles";
 import { forbidden, notFound, respond } from "./http";
+import { isPilotOwner } from "./pilot-owner";
 
 export type Identity = { userId: string; email: string };
 export type Membership = Identity & { householdId: string; role: Role };
@@ -17,12 +18,12 @@ export function identify(request: Request): Identity | null {
 
 export const signInRequired = () => respond({ error: "Sign in to access the care hub." }, 401);
 
-// Link pending email invites to this person's stable user ID, and let the first
-// signed-in visitor claim the migrated pilot household if it has no members yet.
+// Link pending invites to a stable identity. Only the configured, verified Site's
+// owner can claim the migrated pilot when it has no members. Fail closed.
 export async function bindInvites(db: D1Database, who: Identity): Promise<void> {
   if (!who.email) return;
   const now = new Date().toISOString();
-  await db
+  if (isPilotOwner(db, who.email)) await db
     .prepare(
       "INSERT INTO household_members (household_id,email,user_id,role,added_at) SELECT h.id,?,?,'owner',? FROM households h WHERE h.id='pilot' AND NOT EXISTS (SELECT 1 FROM household_members m WHERE m.household_id=h.id)",
     )

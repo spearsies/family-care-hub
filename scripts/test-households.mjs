@@ -4,6 +4,7 @@ import { createD1, migrate } from "./d1-shim.mjs";
 const { listHouseholds, createHousehold, exportHousehold, deleteHousehold } = await import("../lib/care/households.ts");
 const { listEntries, createEntry, updateEntry, deleteEntry } = await import("../lib/care/entries.ts");
 const { listMembers, addMember, changeRole, removeMember } = await import("../lib/care/members.ts");
+const { setPilotOwner } = await import("../lib/care/pilot-owner.ts");
 const migrations = new URL("../drizzle/", import.meta.url);
 
 const user = (id, email) => ({ "oai-authenticated-user-id": id, "oai-authenticated-user-email": email });
@@ -35,12 +36,17 @@ const json = async res => ({ status: res.status, body: await res.json() });
   assert.equal((await json(await listHouseholds(req(owner), db))).body.households.length, 0);
 }
 
-// --- A pilot record with no members yet is claimed by the first signed-in visitor.
+// --- Unclaimed pilot: fail closed without config; only configured Site owner can claim.
 {
   const db = createD1();
   migrate(db, migrations, 0, 1);
   db.raw.prepare("INSERT INTO care_state (id,payload,revision,updated_at) VALUES (1,'{}',0,'2026-12-01')").run();
   migrate(db, migrations, 1);
+  assert.equal((await json(await listHouseholds(req(user("u-2", "second@example.com")), db))).body.households.length, 0, "fail closed without owner configuration");
+  setPilotOwner(db,"First@Example.com");
+  assert.equal((await listEntries(req(user("u-2","second@example.com")),db,"pilot")).status,404);
+  assert.equal((await json(await listHouseholds(req(user("u-2", "second@example.com")), db))).body.households.length, 0, "an invited Site viewer cannot claim the pilot before its owner");
+  assert.equal(db.raw.prepare("SELECT COUNT(*) n FROM household_members").get().n,0);
   const first = await json(await listHouseholds(req(user("u-1", "first@example.com")), db));
   assert.equal(first.body.households[0]?.role, "owner");
   const second = await json(await listHouseholds(req(user("u-2", "second@example.com")), db));
