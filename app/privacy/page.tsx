@@ -10,7 +10,7 @@ export default function Privacy() {
 
     <h2>What we collect</h2>
     <ul>
-      <li><strong>Sign-in details.</strong> When you sign in, the hosting platform tells us a user ID and your email address, and sometimes your name. We use these to recognize you and to match invitations.</li>
+      <li><strong>Sign-in details.</strong> When you sign in, Supabase Auth verifies your identity and returns a user ID and verified email address. We use these to recognize you and to match invitations.</li>
       <li><strong>What your household enters.</strong> Caregiver schedules, appointments, tasks, contacts, payment status, family decisions, care facility research and notes. Because this is about caring for someone, it can include information about that person&apos;s health and daily needs.</li>
       <li><strong>Invitations.</strong> The email addresses and roles that household owners and admins add.</li>
       <li><strong>Activity history.</strong> A record of who created, changed, deleted or exported household records, and when. It holds no record contents.</li>

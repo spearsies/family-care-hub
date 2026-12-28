@@ -9,7 +9,7 @@ export default function Terms() {
     <p>These terms are an agreement between you and {LEGAL.operator} (&quot;we&quot;) about your use of Family Care Hub (&quot;the service&quot;). By creating or joining a household, you agree to them. Our <a href="/privacy">Privacy Policy</a> explains how we handle information.</p>
 
     <h2>1. Who can use the service</h2>
-    <p>You must be at least 18 and able to agree to these terms. You sign in through the hosting platform&apos;s sign-in, and you are responsible for activity under your account.</p>
+    <p>You must be at least 18 and able to agree to these terms. You sign in through Google or a secure email link, and you are responsible for activity under your account.</p>
 
     <h2>2. Households and roles</h2>
     <ul>

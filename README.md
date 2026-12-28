@@ -1,3 +1,7 @@
+# Standalone Cloudflare deployment
+
+This branch uses Supabase Auth and independent Cloudflare Workers/D1 hosting. Follow [the standalone deployment guide](docs/cloudflare-standalone.md). Do not deploy this branch to ChatGPT Sites or merge it into the currently hosted application's branch. The original hosting documentation below is retained only for historical context.
+
 # Family Care Hub
 
 Private source for a caregiver coordination product intended for web, iOS and Android. This is a **single-household prototype**, not a production SaaS. Deploy only as an invite-only pilot. The commercial version must implement tenant isolation and role-based access before accepting other households. This export contains generic starter data and no live deployment identity, credentials or family care records.

@@ -17,17 +17,9 @@ export function identify(request: Request): Identity | null {
 
 export const signInRequired = () => respond({ error: "Sign in to access the care hub." }, 401);
 
-// Link pending email invites to this person's stable user ID, and let the first
-// signed-in visitor claim the migrated pilot household if it has no members yet.
+// Link only explicit pending email invitations to a verified stable user ID.
 export async function bindInvites(db: D1Database, who: Identity): Promise<void> {
   if (!who.email) return;
-  const now = new Date().toISOString();
-  await db
-    .prepare(
-      "INSERT INTO household_members (household_id,email,user_id,role,added_at) SELECT h.id,?,?,'owner',? FROM households h WHERE h.id='pilot' AND NOT EXISTS (SELECT 1 FROM household_members m WHERE m.household_id=h.id)",
-    )
-    .bind(who.email, who.userId, now)
-    .run();
   await db
     .prepare(
       "UPDATE household_members SET user_id=? WHERE email=? AND user_id IS NULL AND household_id NOT IN (SELECT household_id FROM household_members WHERE user_id=?)",

@@ -35,16 +35,16 @@ const json = async res => ({ status: res.status, body: await res.json() });
   assert.equal((await json(await listHouseholds(req(owner), db))).body.households.length, 0);
 }
 
-// --- A pilot record with no members yet is claimed by the first signed-in visitor.
+// --- An unowned pilot must never be claimed by an arbitrary sign-in.
 {
   const db = createD1();
   migrate(db, migrations, 0, 1);
   db.raw.prepare("INSERT INTO care_state (id,payload,revision,updated_at) VALUES (1,'{}',0,'2026-12-01')").run();
   migrate(db, migrations, 1);
   const first = await json(await listHouseholds(req(user("u-1", "first@example.com")), db));
-  assert.equal(first.body.households[0]?.role, "owner");
+  assert.equal(first.body.households.length, 0, "no implicit owner claim");
   const second = await json(await listHouseholds(req(user("u-2", "second@example.com")), db));
-  assert.equal(second.body.households.length, 0, "only one visitor can claim it");
+  assert.equal(second.body.households.length, 0, "no visitor can claim it without an invite");
 }
 
 // --- Two separate households.

@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "family-care-hub",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-28",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "keep_vars": true,
+  "d1_databases": [
+    {"binding":"DB","database_name":"family-care-hub","database_id":"5b970f0e-79e6-44fb-8133-e87ebcc44898","migrations_dir":"drizzle"}
+  ],
+  "vars": {
+    "SUPABASE_URL":"https://nclxzueixgrddlemgmie.supabase.co",
+    "SUPABASE_PUBLISHABLE_KEY":"sb_publishable_YhNuWBww2xT-0MPDwV_FOQ_tCe-OmJ7"
+  }
+}
