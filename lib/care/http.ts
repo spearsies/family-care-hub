@@ -8,9 +8,16 @@ export function sameOrigin(request: Request): boolean {
   return !origin || origin === new URL(request.url).origin;
 }
 
+const MAX_BODY = 100_000;
+// Accept only JSON bodies of a sane size. Requiring application/json also means a
+// cross-site HTML form can't post here without a CORS preflight.
 export async function readBody(request: Request): Promise<Record<string, unknown> | null> {
+  if (!(request.headers.get("content-type") || "").toLowerCase().startsWith("application/json")) return null;
+  if (Number(request.headers.get("content-length") || 0) > MAX_BODY) return null;
   try {
-    const value: unknown = await request.json();
+    const text = await request.text();
+    if (text.length > MAX_BODY) return null;
+    const value: unknown = JSON.parse(text);
     return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
   } catch {
     return null;

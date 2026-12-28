@@ -50,3 +50,5 @@ export const addMember = (householdId: string, email: string, role: Role) => cal
 export const changeRole = (householdId: string, email: string, role: Role) => call<Members>(base(householdId) + "/members", { method: "PATCH", body: JSON.stringify({ email, role }) });
 export const removeMember = (householdId: string, email: string) => call<Partial<Members> & { left?: boolean }>(base(householdId) + "/members?email=" + encodeURIComponent(email), { method: "DELETE" });
 export const exportUrl = (householdId: string) => base(householdId) + "/export";
+export const deleteHousehold = (householdId: string, confirmName: string) =>
+  call<{ deleted: boolean }>(base(householdId), { method: "DELETE", body: JSON.stringify({ confirmName }) });

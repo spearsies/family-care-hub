@@ -1,7 +1,7 @@
 // Household isolation, role and conflict tests against the real API handlers.
 import assert from "node:assert/strict";
 import { createD1, migrate } from "./d1-shim.mjs";
-const { listHouseholds, createHousehold, exportHousehold } = await import("../lib/care/households.ts");
+const { listHouseholds, createHousehold, exportHousehold, deleteHousehold } = await import("../lib/care/households.ts");
 const { listEntries, createEntry, updateEntry, deleteEntry } = await import("../lib/care/entries.ts");
 const { listMembers, addMember, changeRole, removeMember } = await import("../lib/care/members.ts");
 const migrations = new URL("../drizzle/", import.meta.url);
@@ -29,6 +29,10 @@ const json = async res => ({ status: res.status, body: await res.json() });
   const sisList = await json(await listHouseholds(req(sis), db));
   assert.deepEqual(sisList.body.households.map(h => h.role), ["caregiver"], "invited pilot member keeps access as caregiver");
   assert.equal(db.raw.prepare("SELECT COUNT(*) n FROM care_state").get().n, 1, "old record kept as backup");
+  assert.equal((await deleteHousehold(req(owner, "DELETE", { confirmName: "Our family" }), db, "pilot")).status, 200);
+  assert.equal(db.raw.prepare("SELECT COUNT(*) n FROM care_state").get().n, 0, "deleting the pilot household also clears the old backup");
+  assert.equal(db.raw.prepare("SELECT COUNT(*) n FROM care_members").get().n, 0);
+  assert.equal((await json(await listHouseholds(req(owner), db))).body.households.length, 0);
 }
 
 // --- A pilot record with no members yet is claimed by the first signed-in visitor.
@@ -128,7 +132,22 @@ const log = db.raw.prepare("SELECT action FROM audit_log WHERE household_id=? OR
 assert.ok(log.includes("create") && log.includes("update") && log.includes("delete") && log.includes("export"));
 assert.equal(db.raw.prepare("SELECT COUNT(*) n FROM audit_log WHERE household_id=? AND user_id=?").get(A, "u-bob").n, 0, "Bob's refused attempts changed nothing");
 
+// Bodies must be JSON.
+assert.equal((await createEntry(new Request("http://hub.test/api", { method: "POST", headers: { ...alice, "content-type": "text/plain" }, body: JSON.stringify({ section: "tasks", data: { title: "form post" } }) }), db, A)).status, 400, "a text/plain cross-site form post is refused");
+assert.equal((await createEntry(req(alice, "POST", { section: "tasks", data: { title: "x".repeat(200000) } }), db, A)).status, 400, "oversized body refused");
+
+// Deleting a household.
+assert.equal((await deleteHousehold(req(erin, "DELETE", { confirmName: "Alice family" }), db, A)).status, 403, "an admin can't delete the household");
+assert.equal((await deleteHousehold(req(bob, "DELETE", { confirmName: "Alice family" }), db, A)).status, 404, "an outsider can't even see it");
+assert.equal((await deleteHousehold(req(alice, "DELETE", { confirmName: "alice family" }), db, A)).status, 400, "the name must match exactly");
+const bobBefore = (await json(await listEntries(req(bob), db, B))).body.entries.length;
+assert.equal((await deleteHousehold(req(alice, "DELETE", { confirmName: "Alice family" }), db, A)).status, 200);
+for (const table of ["care_entries", "household_members", "audit_log"]) assert.equal(db.raw.prepare(`SELECT COUNT(*) n FROM ${table} WHERE household_id=?`).get(A).n, 0, table + " cleared");
+assert.equal(db.raw.prepare("SELECT COUNT(*) n FROM households WHERE id=?").get(A).n, 0);
+assert.equal((await listEntries(req(alice), db, A)).status, 404);
+assert.equal((await json(await listEntries(req(bob), db, B))).body.entries.length, bobBefore, "other households untouched");
+
 // Household limits.
-for (const n of [2, 3]) assert.equal((await createHousehold(req(alice, "POST", { name: "Extra " + n }), db)).status, 201);
+for (const n of [1, 2, 3]) assert.equal((await createHousehold(req(alice, "POST", { name: "Extra " + n }), db)).status, 201);
 assert.equal((await createHousehold(req(alice, "POST", { name: "Too many" }), db)).status, 400);
 console.log("Household migration, isolation, role, conflict, validation and export tests passed.");
