@@ -20,7 +20,13 @@ assert.equal(forwarded,0,"anonymous and forged identities never reach household 
 assert.equal((await standaloneAuth(req("/auth/start",{method:"POST",headers:{origin:"https://evil.test"},body:"method=google"}),env,next)).status,403);
 const login=await standaloneAuth(req("/auth/sign-in"),env,next);
 assert.equal(login.status,200);
-assert.match(await login.text(),/Continue with Google/);
+const loginHtml=await login.text();
+assert.match(loginHtml,/Continue with Google/);
+assert.match(loginHtml,/Verify code and sign in/);
+const otpForm = new URLSearchParams({email:owner,token:"123456"});
+assert.equal((await standaloneAuth(req("/auth/verify",{method:"POST",headers:{origin:"https://evil.test"},body:otpForm}),env,next)).status,403);
+const malformed = await standaloneAuth(req("/auth/verify",{method:"POST",headers:{origin:base},body:new URLSearchParams({email:owner,token:"invalid"})}),env,next);
+assert.equal(malformed.headers.get("location"),"/auth/sign-in?status=code");
 const publicResult = await standaloneAuth(req("/privacy"),env,next);
 assert.deepEqual(await publicResult.json(),{id:null,email:null},"public routes never receive caller identity headers");
 const origFetch=globalThis.fetch;
@@ -31,6 +37,11 @@ let remoteUser={id:"owner-id",email:owner,email_confirmed_at:"2026-12-28T00:00:0
 let verified=0;
 globalThis.fetch=async (input,init)=>{
   const u=typeof input==="string"?input:input.url||String(input);
+  if (u.includes("/auth/v1/verify")) {
+    const data=JSON.parse(init.body);
+    assert.deepEqual({email:data.email,token:data.token,type:data.type},{email:owner,token:"123456",type:"email"});
+    return Response.json({...session,user:remoteUser});
+  }
   if (u.includes("/auth/v1/user")) {
     verified++;
     const a=new Headers(init?.headers).get("authorization");
@@ -40,10 +51,14 @@ globalThis.fetch=async (input,init)=>{
   throw new Error("Unexpected remote call: "+u);
 };
 try {
+  const otpResponse=await standaloneAuth(req("/auth/verify",{method:"POST",headers:{origin:base},body:otpForm}),env,next);
+  assert.equal(otpResponse.status,303);
+  assert.equal(otpResponse.headers.get("location"),"/");
+  assert.match(otpResponse.headers.get("set-cookie")||"",/HttpOnly/i);
   const ownerResponse=await standaloneAuth(req("/api/households",{headers:{cookie}}),env,next);
   assert.equal(ownerResponse.status,200);
   assert.deepEqual(await ownerResponse.json(),{id:"supabase:owner-id",email:owner});
-  assert.equal(verified,1,"server verified token with supplied Supabase project");
+  assert.equal(verified,2,"server verified token with supplied Supabase project");
   remoteUser={...remoteUser,id:"uninvited-id",email:"stranger@example.test"};
   assert.equal((await standaloneAuth(req("/api/households",{headers:{cookie}}),env,next)).status,401);
   remoteUser={...remoteUser,id:"invited-id",email:invite};
