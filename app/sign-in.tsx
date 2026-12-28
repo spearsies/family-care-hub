@@ -21,11 +21,14 @@ export function SignIn() {
   const [code,setCode]=useState("");
   const [step,setStep]=useState<"email"|"code">("email");
   const [busy,setBusy]=useState(false);
-  const [message,setMessage]=useState("");
+  const [message,setMessage]=useState(()=>{
+    const error=typeof window==="undefined"?null:new URLSearchParams(window.location.search).get("auth");
+    if(error==="invite")return "This account does not have an invitation. Ask the family hub owner to invite the exact email you used.";
+    if(error==="failed")return "Sign-in wasn't completed. Please try again.";
+    return "";
+  });
   useEffect(()=>{
     const error=new URLSearchParams(window.location.search).get("auth");
-    if(error==="invite")setMessage("This account does not have an invitation. Ask the family hub owner to invite the exact email you used.");
-    if(error==="failed")setMessage("Sign-in wasn't completed. Please try again.");
     if(error)window.history.replaceState(null,"","/");
     fetch("/api/auth/config",{cache:"no-store"}).then(r=>r.json()).then(value=>setConfig(value as Config)).catch(()=>setMessage("Sign-in is temporarily unavailable."));
   },[]);
