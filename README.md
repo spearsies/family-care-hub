@@ -146,4 +146,8 @@ The caregiver schedule includes a seven-day view, persisted care shifts, repeat-
 
 Google action links open a prefilled event editor, while the individual and weekly iCalendar downloads can be imported into Apple Calendar, Outlook or Google Calendar. Exact start/end times are exported in UTC. Names are excluded by default; care notes are never exported. Calendar imports are snapshots, not connected accounts or automatic synchronization. No calendar keys, passwords or provider tokens are stored. Keep the Site invite-only; all allowed viewers share the existing care tracker. To share a Google Calendar with iPhone users, they may add their Google account in Calendar settings.
 
-Run `node --experimental-strip-types scripts/test-care-calendar.mjs` to test calendar rules and export format using fictional data.
+Run `npm test` to test calendar rules and export format using fictional data.
+
+### Family access
+
+The care API only serves people on the household's member list (`care_members`, migration `drizzle/0001_family_members.sql`). The first person to sign in after the migration is applied becomes the owner, so open the hub yourself right after deploying. The owner adds family members by email under **Family access** in the sidebar; each person's ChatGPT user ID is bound on their first visit. Anyone else who signs in gets a "limited to invited family members" message. Run `npm test` for the calendar and dashboard rules.

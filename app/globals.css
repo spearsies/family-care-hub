@@ -35,3 +35,9 @@
 @media(max-width:1350px){.week-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:950px){.week-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.care-calendar{padding:14px}.week-grid{grid-template-columns:1fr}.care-day{padding:12px}.calendar-export{flex-direction:column}.day-add{width:auto;align-self:flex-start}.shift-edit span,.shift-edit small,.shift-calendar-links a,.shift-calendar-links button{font-size:.9rem}}
+.member-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.member-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px}
+.member-row span{display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}
+.member-row small{color:#6b7280}
+.member-add{display:flex;align-items:flex-end;gap:10px}
+.member-add label{flex:1}

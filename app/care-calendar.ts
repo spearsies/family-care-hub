@@ -74,3 +74,11 @@ export function googleCalendarUrl(item:Occurrence,includeName:boolean):string {
   const params=new URLSearchParams({action:"TEMPLATE",text:titleFor(item,includeName),dates:utcStamp(item.start)+"/"+utcStamp(item.end),ctz:timezone});
   return "https://calendar.google.com/calendar/render?"+params.toString();
 }
+// The first occurrence of a shift on or after `from`, looking ahead `horizon` days.
+export function nextOccurrence(row:Entry,from:string,horizon=60):Occurrence|null{
+  if(!row.date||row.status==="Cancelled")return null;
+  const startAt=row.date>from?row.date:from;
+  const gap=Math.round((Date.parse(startAt+"T12:00:00Z")-Date.parse(from+"T12:00:00Z"))/DAY);
+  for(let i=0;i+gap<=horizon;i++){const item=occurrence(row,shiftDay(startAt,i));if(item)return item;}
+  return null;
+}
