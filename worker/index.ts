@@ -2,7 +2,8 @@ import handler from "vinext/server/fetch-handler";
 import { standaloneAuth } from "./standalone-auth";
 const SECURITY_HEADERS: Record<string,string> = {
   "X-Content-Type-Options":"nosniff",
-  "Referrer-Policy":"no-referrer",
+  // Preserve Origin on same-origin HTML POST forms; never send referrers off-site.
+  "Referrer-Policy":"same-origin",
   "Permissions-Policy":"camera=(), microphone=(), geolocation=(), payment=()",
   "Strict-Transport-Security":"max-age=31536000",
   "X-Frame-Options":"DENY",
@@ -13,6 +14,8 @@ const worker = {
     if (response.status===101) return response;
     const secured = new Response(response.body,response);
     for (const [name,value] of Object.entries(SECURITY_HEADERS)) secured.headers.set(name,value);
+    // The one-time OAuth code must not become a referrer after callback.
+    if (new URL(request.url).pathname === "/auth/complete") secured.headers.set("Referrer-Policy","no-referrer");
     return secured;
   },
 };
