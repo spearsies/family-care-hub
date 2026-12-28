@@ -9,6 +9,9 @@ This deployment is separate from ChatGPT Sites. The existing main branch and liv
 5. Obtain the Worker HTTPS URL from Cloudflare. In Supabase Authentication → URL Configuration, set the Site URL to that origin and add its exact `/auth/complete` URL to Redirect URLs. Keep Google provider enabled; its Google Console redirect URI stays the Supabase callback URL.
 6. Set up Supabase custom SMTP before inviting non-project-team email addresses. Standard magic-link templates must retain the confirmation URL. PKCE links must be opened in the same browser that requested them. For now Microsoft Entra/Apple OAuth are intentionally omitted.
 
+## Wrong-branch deployment troubleshooting
+If Cloudflare reports D1 error 10181 with database ID `00000000-0000-4000-8000-000000000000`, inspect the build's branch and commit. That placeholder is from the original Sites configuration on `main`, not this standalone branch. Set the production branch to `cloudflare-standalone` in Worker Settings → Builds, save, and trigger a fresh commit build. Retrying the old failed build uses its original branch and commit.
+
 ## Existing records
 On the old site, sign in as owner, open Family access and export each household using **Export household data**. Keep the JSON and any generated SQL private and local. Do not commit them or add them to a deployment bundle. Do not delete or change the old site. After applying the schema, import before anyone creates a new household:
 
