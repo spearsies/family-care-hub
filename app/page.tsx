@@ -6,6 +6,8 @@ import ScheduleCalendar from "./schedule-calendar";
 import { shiftValidation, nextOccurrence } from "./care-calendar";
 import { done, attention } from "./care-status";
 import FamilyAccess from "./family-access";
+import * as api from "./care-client";
+import { ApiError, type Household, type Role } from "./care-client";
 
 const icons:Record<string,LucideIcon>={dashboard:LayoutDashboard,schedules:CalendarDays,payments:Wallet,appointments:CalendarClock,tasks:ClipboardList,contacts:ContactRound,engagement:Sparkles,decisions:MessagesSquare,facilities:Building2};
 const today=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Phoenix",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
@@ -19,16 +21,16 @@ function nextDate(current:string,repeat:string) {
  return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
 }
 function tone(status?:string){if(["Confirmed","Completed","Paid","Done","Agreed","Works well","Shortlisted"].includes(status||""))return "good";if(["Needs attention","Due","Needs confirmation","On hold","Open","To schedule"].includes(status||""))return "warn";if(["Cancelled","Closed","Not a fit","Not a good fit"].includes(status||""))return "muted";return "neutral";}
-type Data=Record<string,Entry[]>;
-type CareResponse={data:Data;revision:number;updatedAt:string;error?:string};
-// Read a JSON body, turning an HTML error page into a readable message.
-async function readJson<T>(res:Response):Promise<Partial<T>&{error?:string}>{try{return await res.json() as Partial<T>&{error?:string};}catch{return {error:res.ok?"Unexpected response from the server.":"The server returned an error ("+res.status+")."} as Partial<T>&{error?:string};}}
-const fetchCare=async()=>{const res=await fetch("/api/care",{cache:"no-store"});return {res,json:await readJson<CareResponse>(res)};};
+type Data=api.Data;
+const HOUSEHOLD_KEY="care-household";
 type Editing={section:Section,row:Entry,isNew:boolean};
 function Badge({status}:{status?:string}) {return status?<span className={"badge "+tone(status)}>{status}</span>:null;}
 export default function CareHub(){
  const [data,setData]=useState<Data>({});
- const [revision,setRevision]=useState(0);
+ const [versions,setVersions]=useState<Record<string,number>>({});
+ const [households,setHouseholds]=useState<Household[]|null>(null);
+ const [householdId,setHouseholdId]=useState("");
+ const [role,setRole]=useState<Role>("viewer");
  const [updatedAt,setUpdatedAt]=useState("");
  const [page,setPage]=useState("dashboard");
  const [loading,setLoading]=useState(true);
@@ -36,37 +38,73 @@ export default function CareHub(){
  const [error,setError]=useState("");
  const [message,setMessage]=useState("");
  const [authRequired,setAuthRequired]=useState(false);
- const [accessDenied,setAccessDenied]=useState(false);
  const [accessOpen,setAccessOpen]=useState(false);
+ const [createOpen,setCreateOpen]=useState(false);
+ const [newName,setNewName]=useState("");
  const [edit,setEdit]=useState<Editing|null>(null);
  const [query,setQuery]=useState("");
  const [filter,setFilter]=useState("All");
  const [nav,setNav]=useState(false);
  const [remove,setRemove]=useState<{section:string,row:Entry}|null>(null);
- const applyState=({res,json}:Awaited<ReturnType<typeof fetchCare>>)=>{if(!res.ok){setAuthRequired(res.status===401);setAccessDenied(res.status===403);throw Error(json.error||"Unable to load");}setData(json.data??{});setRevision(json.revision??0);setUpdatedAt(json.updatedAt??"");setAuthRequired(false);setAccessDenied(false);};
- const loadFailed=(e:unknown)=>setError((e as Error).message);
- const load=()=>{setLoading(true);setError("");return fetchCare().then(applyState).catch(loadFailed).finally(()=>setLoading(false));};
- useEffect(()=>{fetchCare().then(applyState).catch(loadFailed).finally(()=>setLoading(false));},[]);
+ const canWrite=role!=="viewer";
+ const household=households?.find(h=>h.id===householdId);
+ // Load the person's households, pick the last one used, then load its entries.
+ const fetchAll=async(preferred?:string)=>{
+  const list=await api.getHouseholds();
+  const saved=preferred||window.localStorage.getItem(HOUSEHOLD_KEY)||"";
+  const id=list.some(h=>h.id===saved)?saved:list[0]?.id||"";
+  const loaded=id?await api.getEntries(id):null;
+  return {list,id,loaded};
+ };
+ const applyAll=({list,id,loaded}:Awaited<ReturnType<typeof fetchAll>>)=>{
+  setHouseholds(list);setHouseholdId(id);setAuthRequired(false);
+  if(id)window.localStorage.setItem(HOUSEHOLD_KEY,id);
+  if(loaded){setData(loaded.data);setVersions(loaded.versions);setRole(loaded.role);setUpdatedAt(loaded.updatedAt);}else{setData({});setVersions({});}
+ };
+ const loadFailed=(e:unknown)=>{if(e instanceof ApiError&&e.status===401)setAuthRequired(true);setError((e as Error).message);};
+ const load=(preferred?:string)=>{setLoading(true);setError("");return fetchAll(preferred).then(applyAll).catch(loadFailed).finally(()=>setLoading(false));};
+ // Load once on mount; later reloads go through load().
+ // eslint-disable-next-line react-hooks/exhaustive-deps
+ useEffect(()=>{fetchAll().then(applyAll).catch(loadFailed).finally(()=>setLoading(false));},[]);
  useEffect(()=>{if(!message)return;const t=setTimeout(()=>setMessage(""),3500);return()=>clearTimeout(t)},[message]);
  function go(id:string){setPage(id);setQuery("");setFilter("All");setNav(false);window.scrollTo({top:0,behavior:"instant"});}
- async function save(next:Data,notice="Saved"){
+ function switchHousehold(id:string){if(id==="__new"){setCreateOpen(true);return;}setPage("dashboard");load(id);}
+ async function makeHousehold(e:React.FormEvent){e.preventDefault();if(!newName.trim())return;setSaving(true);setError("");try{const h=await api.createHousehold(newName.trim());setNewName("");setCreateOpen(false);await load(h.id);setMessage("Household created");}catch(err){setError((err as Error).message);}finally{setSaving(false);}}
+ // Keep one entry in local state in step with what the server holds.
+ function putLocal(section:string,row:Entry,version:number){
+  setData(d=>({...d,[section]:(d[section]||[]).some(r=>r.id===row.id)?(d[section]||[]).map(r=>r.id===row.id?row:r):[...(d[section]||[]),row]}));
+  setVersions(v=>({...v,[row.id]:version}));setUpdatedAt(new Date().toISOString());
+ }
+ // Save a single entry. Only a change to this same entry by someone else can conflict.
+ async function saveEntry(section:string,row:Entry,isNew:boolean,notice:string){
   setSaving(true);setError("");
-  try{const r=await fetch("/api/care",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({data:next,revision})});const j=await readJson<CareResponse>(r);if(!r.ok)throw Error(j.error||"Could not save");setData(j.data??{});setRevision(j.revision??0);setUpdatedAt(j.updatedAt??"");setMessage(notice);return true;}catch(e){setError((e as Error).message);return false;}finally{setSaving(false)}
+  try{
+   const saved=isNew?await api.createEntry(householdId,section,row):await api.updateEntry(householdId,row,versions[row.id]??1);
+   putLocal(section,saved.data,saved.version);setMessage(notice);return true;
+  }catch(e){
+   if(e instanceof ApiError&&e.status===409&&e.body.entry){const latest=e.body.entry as {data:Entry;version:number};putLocal(section,latest.data,latest.version);}
+   setError((e as Error).message);return false;
+  }finally{setSaving(false)}
  }
  function start(section:Section,row?:Entry,date?:string){
   setError("");
-  const base:Entry={id:crypto.randomUUID(),title:""};
+  const base:Entry={id:"",title:""};
   section.fields.forEach(f=>{if(f.type==="select")base[f.key]=f.options?.[0]||""});
   if(date)base.date=date;
   setEdit({section,row:row?{...row}:base,isNew:!row});
  }
- async function saveEdit(e:React.FormEvent){e.preventDefault();if(!edit||!edit.row.title.trim())return;const {section,row,isNew}=edit;if(section.id==="schedules"){const invalid=shiftValidation(row);if(invalid){setError(invalid);return;}}const next={...data,[section.id]:isNew?[...(data[section.id]||[]),row]:(data[section.id]||[]).map(r=>r.id===row.id?row:r)};if(await save(next,isNew?"Entry added":"Changes saved"))setEdit(null);}
+ async function saveEdit(e:React.FormEvent){e.preventDefault();if(!edit||!canWrite||!edit.row.title.trim())return;const {section,row,isNew}=edit;if(section.id==="schedules"){const invalid=shiftValidation(row);if(invalid){setError(invalid);return;}}if(await saveEntry(section.id,row,isNew,isNew?"Entry added":"Changes saved"))setEdit(null);}
  const completeTask=async(row:Entry)=>{
   const repeated=!!row.repeat&&row.repeat!=="One time";
   const modified={...row,status:repeated?"Open":"Done",date:repeated?nextDate(row.date,row.repeat):row.date};
-  await save({...data,tasks:(data.tasks||[]).map(r=>r.id===row.id?modified:r)},repeated?"Task completed. Next due date set.":"Task completed.");
+  await saveEntry("tasks",modified,false,repeated?"Task completed. Next due date set.":"Task completed.");
  };
- async function deleteEntry(){if(!remove)return;if(await save({...data,[remove.section]:data[remove.section].filter(r=>r.id!==remove.row.id)},"Entry removed"))setRemove(null);}
+ async function deleteEntry(){
+  if(!remove)return;setSaving(true);setError("");
+  try{await api.deleteEntry(householdId,remove.row.id);setData(d=>({...d,[remove.section]:(d[remove.section]||[]).filter(r=>r.id!==remove.row.id)}));setMessage("Entry removed");setRemove(null);}
+  catch(e){if(e instanceof ApiError&&e.status===404){setData(d=>({...d,[remove.section]:(d[remove.section]||[]).filter(r=>r.id!==remove.row.id)}));setRemove(null);setMessage("That entry was already removed");}else setError((e as Error).message);}
+  finally{setSaving(false)}
+ }
  const all=useMemo(()=>sections.flatMap(s=>(data[s.id]||[]).map(row=>({section:s,row}))),[data]);
  const alerts=all.filter(({section,row})=>attention(section,row)).sort((a,b)=>((a.row.date||"9999").localeCompare(b.row.date||"9999")));
  const upcoming=all.flatMap(({section,row})=>{
@@ -80,7 +118,7 @@ export default function CareHub(){
  const facilities=data.facilities||[];
  const section=sectionById(page);
  const visible=section?(data[page]||[]).filter(row=>(filter==="All"||filter==="Needs attention"&&attention(section,row)||row.status===filter)&&(!query||Object.values(row).join(" ").toLowerCase().includes(query.toLowerCase()))).sort((a,b)=>(a.date||"9999").localeCompare(b.date||"9999")):[];
- const isReady=!loading&&!authRequired&&Object.keys(data).length>0;
+ const isReady=!loading&&!authRequired&&!!householdId&&Object.keys(data).length>0;
  function recordDetails(s:Section,row:Entry){
   const lines=s.fields.filter(f=>!["title","status"].includes(f.key)&&row[f.key]);
   return lines.map(f=>{let val=row[f.key];if(f.type==="date")val=dateText(val);if(f.type==="time")val=timeText(val);if(f.key==="amount")val=Number.isFinite(+val)?new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(+val):val;
@@ -89,6 +127,7 @@ export default function CareHub(){
  return <div className="shell">
   {nav&&<button className="scrim" aria-label="Close navigation" onClick={()=>setNav(false)}/>}
   <aside className={"sidebar "+(nav?"open":"")}><div className="brand"><span className="brand-icon"><HeartHandshake size={26}/></span><div><strong>Family Care</strong><span>COORDINATION HUB</span></div></div>
+   {households&&households.length>0&&<label className="household-switch"><span>Household</span><select aria-label="Choose household" value={householdId} onChange={e=>switchHousehold(e.target.value)}>{households.map(h=><option key={h.id} value={h.id}>{h.name}</option>)}<option value="__new">+ New household…</option></select></label>}
    <div className="nav-label">OVERVIEW</div><button onClick={()=>go("dashboard")} className={"nav-item "+(page==="dashboard"?"active":"")}><LayoutDashboard size={20}/> Dashboard</button>
    <div className="nav-label">DAILY CARE</div>
    {sections.slice(0,6).map(s=>{const Icon=icons[s.id];return <button key={s.id} onClick={()=>go(s.id)} className={"nav-item "+(page===s.id?"active":"")}><Icon size={20}/>{s.label}</button>})}
@@ -97,11 +136,13 @@ export default function CareHub(){
    {isReady&&<button onClick={()=>{setAccessOpen(true);setNav(false);}} className="nav-item"><Users size={20}/> Family access</button>}
    <div className="sidebar-footer"><ShieldCheck size={20}/><div><strong>Private family space</strong><span>Keep sensitive documents elsewhere.</span></div></div>
   </aside>
-  <main><header className="topbar"><button className="mobile-menu icon-btn" aria-label="Open navigation" onClick={()=>setNav(true)}><Menu size={23}/></button><div className="breadcrumb">Family Care Hub <span>/</span> {section?.label||"Overview"}</div><div className="topbar-right"><span className="date-today">{dateText(today())}</span><button className="icon-btn" onClick={load} disabled={loading||saving} title="Refresh records" aria-label="Refresh records"><RefreshCw size={19}/></button></div></header>
+  <main><header className="topbar"><button className="mobile-menu icon-btn" aria-label="Open navigation" onClick={()=>setNav(true)}><Menu size={23}/></button><div className="breadcrumb">{household?.name||"Family Care Hub"} <span>/</span> {section?.label||"Overview"}</div><div className="topbar-right"><span className="date-today">{dateText(today())}</span><button className="icon-btn" onClick={()=>load()} disabled={loading||saving} title="Refresh records" aria-label="Refresh records"><RefreshCw size={19}/></button></div></header>
   <div className="content">
-   <div className="page-header"><div><div className="eyebrow"><span className="tiny-dot"/> FAMILY COORDINATION</div><h1>{section?.label||"Care, together."}</h1><p>{section?.description||"A simple home for daily care, family decisions and what comes next."}</p></div>{section&&isReady&&<button className="primary" onClick={()=>start(section)}><Plus size={19}/> Add {section.singular}</button>}</div>
-   {error&&<div className="banner error" role="alert"><AlertCircle size={21}/><div>{error}{authRequired&&<p><a href="/signin-with-chatgpt?return_to=%2F" target="_top">Sign in to continue</a></p>}{accessDenied&&<p>Ask the family member who set up the hub to add your email under Family access.</p>}</div><button onClick={load} className="secondary" disabled={loading||saving}>Retry</button></div>}
+   <div className="page-header"><div><div className="eyebrow"><span className="tiny-dot"/> FAMILY COORDINATION</div><h1>{section?.label||"Care, together."}</h1><p>{section?.description||"A simple home for daily care, family decisions and what comes next."}</p></div>{section&&isReady&&canWrite&&<button className="primary" onClick={()=>start(section)}><Plus size={19}/> Add {section.singular}</button>}</div>
+   {error&&<div className="banner error" role="alert"><AlertCircle size={21}/><div>{error}{authRequired&&<p><a href="/signin-with-chatgpt?return_to=%2F" target="_top">Sign in to continue</a></p>}</div><button onClick={()=>load()} className="secondary" disabled={loading||saving}>Retry</button></div>}
    {message&&<div className="toast" role="status"><Check size={18}/>{message}</div>}
+   {!loading&&!authRequired&&households&&households.length===0&&<section className="panel empty"><span className="empty-icon"><HeartHandshake size={32}/></span><h2>Set up your household</h2><p>Name your household to start. You&apos;ll be its owner and can invite family members after.</p><form className="member-add" onSubmit={makeHousehold}><label>Household name<input value={newName} maxLength={80} onChange={e=>setNewName(e.target.value)} placeholder="e.g. The Garcia family" required/></label><button className="primary" disabled={saving||!newName.trim()}><Plus size={18}/> Create household</button></form></section>}
+   {!canWrite&&isReady&&<div className="notice"><ShieldCheck size={20}/><span>You have view-only access to this household.</span></div>}
    {loading&&!isReady?<div className="empty"><RefreshCw size={25}/> Loading family care records…</div>:isReady&&(page==="dashboard"?<>
     <div className="context-card"><div className="context-mark"><HeartHandshake size={27}/></div><div><h2>Current care arrangement</h2><p>Use this space to organize care and keep the family informed.</p><p className="subtle">Add care shifts, appointments and next steps in the appropriate section.</p></div><button className="text-button" onClick={()=>go("decisions")}>Family decisions</button></div>
     <div className="stats">
@@ -119,17 +160,18 @@ export default function CareHub(){
      </div>
     </div>
    </>:section&&<>
-    {section.id==="schedules"&&<ScheduleCalendar rows={data.schedules||[]} onAdd={date=>start(section,undefined,date)} onEdit={row=>start(section,row)}/>}
+    {section.id==="schedules"&&<ScheduleCalendar rows={data.schedules||[]} canAdd={canWrite} onAdd={date=>start(section,undefined,date)} onEdit={row=>start(section,row)}/>}
     {section.id==="payments"&&<div className="notice"><ShieldCheck size={21}/><span>Weekly payments only. Avoid storing bank details, account numbers or payment credentials. Amounts are optional.</span></div>}
     {section.id==="facilities"&&<div className="notice"><Building2 size={21}/><span>Compare care type, safety and staffing, engagement, location, estimated costs, availability and your impressions after visits.</span></div>}
     {section.id==="decisions"&&<div className="notice"><ShieldCheck size={21}/><span>Use this for next steps and family agreements, not legal documents or account information.</span></div>}
     <div className="list-tools"><div className="search"><Search size={19}/><input aria-label="Search entries" value={query} onChange={e=>setQuery(e.target.value)} placeholder={"Search "+section.label.toLowerCase()}/></div><select aria-label="Filter status" value={filter} onChange={e=>setFilter(e.target.value)}><option>All</option><option>Needs attention</option>{(section.fields.find(f=>f.key==="status")?.options||[]).filter(x=>x!=="Needs attention").map(x=><option key={x}>{x}</option>)}</select><span className="result-count">{visible.length} {visible.length===1?"entry":"entries"}</span></div>
-    {visible.length? <div className="entry-grid">{visible.map(row=><article className="entry" key={row.id}><div className="entry-top"><div className="entry-icon">{(()=>{const Icon=icons[section.id];return <Icon size={20}/>})()}</div><Badge status={row.status}/></div><h2>{row.title}</h2><div className="details">{recordDetails(section,row)}{!section.fields.some(f=>!["title","status"].includes(f.key)&&row[f.key])&&<p className="subtle">No additional details yet.</p>}</div><div className="entry-footer">{section.id==="tasks"&&!done(row.status)&&<button className="secondary small" disabled={saving} onClick={()=>completeTask(row)}><Check size={17}/> Complete</button>}<button className="secondary small" onClick={()=>start(section,row)}><Pencil size={16}/> Edit</button><button className="icon-btn danger" aria-label={"Delete "+row.title} title="Delete entry" onClick={()=>setRemove({section:section.id,row})}><Trash2 size={18}/></button></div></article>)}</div>:<div className="empty panel"><span className="empty-icon">{(()=>{const Icon=icons[section.id];return <Icon size={32}/>})()}</span><h2>{query||filter!=="All"?"No matching entries":"Nothing added yet"}</h2><p>{query||filter!=="All"?"Try changing your filters.":section.id==="facilities"?"Add the first facility or community you want to look into.":"Add an entry when you have information to track."}</p><button className="primary" onClick={()=>{if(query||filter!=="All"){setQuery("");setFilter("All")}else start(section)}}>{query||filter!=="All"?"Clear filters":<><Plus size={18}/> Add {section.singular}</>}</button></div>}
+    {visible.length? <div className="entry-grid">{visible.map(row=><article className="entry" key={row.id}><div className="entry-top"><div className="entry-icon">{(()=>{const Icon=icons[section.id];return <Icon size={20}/>})()}</div><Badge status={row.status}/></div><h2>{row.title}</h2><div className="details">{recordDetails(section,row)}{!section.fields.some(f=>!["title","status"].includes(f.key)&&row[f.key])&&<p className="subtle">No additional details yet.</p>}</div><div className="entry-footer">{canWrite&&section.id==="tasks"&&!done(row.status)&&<button className="secondary small" disabled={saving} onClick={()=>completeTask(row)}><Check size={17}/> Complete</button>}<button className="secondary small" onClick={()=>start(section,row)}><Pencil size={16}/> {canWrite?"Edit":"View"}</button>{canWrite&&<button className="icon-btn danger" aria-label={"Delete "+row.title} title="Delete entry" onClick={()=>setRemove({section:section.id,row})}><Trash2 size={18}/></button>}</div></article>)}</div>:<div className="empty panel"><span className="empty-icon">{(()=>{const Icon=icons[section.id];return <Icon size={32}/>})()}</span><h2>{query||filter!=="All"?"No matching entries":"Nothing added yet"}</h2><p>{query||filter!=="All"?"Try changing your filters.":section.id==="facilities"?"Add the first facility or community you want to look into.":"Add an entry when you have information to track."}</p>{(canWrite||query||filter!=="All")&&<button className="primary" onClick={()=>{if(query||filter!=="All"){setQuery("");setFilter("All")}else start(section)}}>{query||filter!=="All"?"Clear filters":<><Plus size={18}/> Add {section.singular}</>}</button>}</div>}
    </>)}
    {isReady&&<footer className="content-footer"><ShieldCheck size={16}/> Private family coordination · Keep medical records, banking credentials and legal documents elsewhere. <span>Last saved {updatedAt?new Date(updatedAt).toLocaleDateString("en-US",{month:"short",day:"numeric"}):"—"}</span></footer>}
   </div></main>
-  {edit&&<div className="modal-backdrop" onClick={()=>!saving&&setEdit(null)}><section className="modal" role="dialog" aria-modal="true" aria-labelledby="editor-title" onClick={e=>e.stopPropagation()}><header><div><h2 id="editor-title">{edit.isNew?"Add":"Edit"} {edit.section.singular}</h2><p>Only include what the family needs to know.</p></div><button className="icon-btn" aria-label="Close editor" onClick={()=>setEdit(null)} disabled={saving}><X size={22}/></button></header><form onSubmit={saveEdit}><div className="form-body">{error&&<div className="banner error" role="alert">{error}<button type="button" className="secondary" onClick={load} disabled={loading||saving}>Refresh</button></div>}{edit.section.fields.map(f=><label className={f.type==="textarea"||f.key==="title"?"wide":""} key={f.key}>{f.label}{f.required&&<span className="required"> *</span>}{f.type==="textarea"?<textarea rows={3} placeholder={f.placeholder} value={edit.row[f.key]||""} onChange={e=>setEdit({...edit,row:{...edit.row,[f.key]:e.target.value}})}/>:f.type==="select"?<select value={edit.row[f.key]||f.options?.[0]} onChange={e=>setEdit({...edit,row:{...edit.row,[f.key]:e.target.value}})}>{f.options?.map(o=><option key={o}>{o}</option>)}</select>:<input type={f.type||"text"} min={f.type==="number"?"0":undefined} step={f.type==="number"?"0.01":undefined} required={f.required} placeholder={f.placeholder} value={edit.row[f.key]||""} onChange={e=>setEdit({...edit,row:{...edit.row,[f.key]:e.target.value}})}/>}</label>)}{edit.section.id==="schedules"&&<p className="wide subtle">End times before start times count as overnight shifts. Daily or weekly repeats are calculated from the first date; edit the series to change its pattern.</p>}</div><div className="modal-footer"><button type="button" className="secondary" onClick={()=>setEdit(null)} disabled={saving}>Cancel</button><button type="submit" className="primary" disabled={saving||loading}>{saving?"Saving…":"Save entry"}</button></div></form></section></div>}
-  {accessOpen&&<FamilyAccess onClose={()=>setAccessOpen(false)}/>}
+  {edit&&<div className="modal-backdrop" onClick={()=>!saving&&setEdit(null)}><section className="modal" role="dialog" aria-modal="true" aria-labelledby="editor-title" onClick={e=>e.stopPropagation()}><header><div><h2 id="editor-title">{edit.isNew?"Add":canWrite?"Edit":"View"} {edit.section.singular}</h2><p>Only include what the family needs to know.</p></div><button className="icon-btn" aria-label="Close editor" onClick={()=>setEdit(null)} disabled={saving}><X size={22}/></button></header><form onSubmit={saveEdit}><div className="form-body">{error&&<div className="banner error" role="alert">{error}<button type="button" className="secondary" onClick={()=>load()} disabled={loading||saving}>Refresh</button></div>}{edit.section.fields.map(f=><label className={f.type==="textarea"||f.key==="title"?"wide":""} key={f.key}>{f.label}{f.required&&<span className="required"> *</span>}{f.type==="textarea"?<textarea rows={3} placeholder={f.placeholder} value={edit.row[f.key]||""} onChange={e=>setEdit({...edit,row:{...edit.row,[f.key]:e.target.value}})}/>:f.type==="select"?<select value={edit.row[f.key]||f.options?.[0]} onChange={e=>setEdit({...edit,row:{...edit.row,[f.key]:e.target.value}})}>{f.options?.map(o=><option key={o}>{o}</option>)}</select>:<input type={f.type||"text"} min={f.type==="number"?"0":undefined} step={f.type==="number"?"0.01":undefined} required={f.required} placeholder={f.placeholder} value={edit.row[f.key]||""} onChange={e=>setEdit({...edit,row:{...edit.row,[f.key]:e.target.value}})}/>}</label>)}{edit.section.id==="schedules"&&<p className="wide subtle">End times before start times count as overnight shifts. Daily or weekly repeats are calculated from the first date; edit the series to change its pattern.</p>}</div><div className="modal-footer"><button type="button" className="secondary" onClick={()=>setEdit(null)} disabled={saving}>Cancel</button>{canWrite&&<button type="submit" className="primary" disabled={saving||loading}>{saving?"Saving…":"Save entry"}</button>}</div></form></section></div>}
+  {accessOpen&&household&&<FamilyAccess householdId={household.id} householdName={household.name} onClose={()=>setAccessOpen(false)} onLeft={()=>{setAccessOpen(false);window.localStorage.removeItem(HOUSEHOLD_KEY);load();}}/>}
+  {createOpen&&<div className="modal-backdrop" onClick={()=>!saving&&setCreateOpen(false)}><section className="modal confirm" role="dialog" aria-modal="true" aria-labelledby="create-title" onClick={e=>e.stopPropagation()}><header><h2 id="create-title">New household</h2><button className="icon-btn" aria-label="Close" onClick={()=>setCreateOpen(false)}><X/></button></header><form className="form-body" onSubmit={makeHousehold}>{error&&<div className="banner error wide" role="alert">{error}</div>}<label className="wide">Household name<input value={newName} maxLength={80} onChange={e=>setNewName(e.target.value)} required/></label><div className="modal-footer wide"><button type="button" className="secondary" onClick={()=>setCreateOpen(false)}>Cancel</button><button className="primary" disabled={saving||!newName.trim()}>{saving?"Creating…":"Create household"}</button></div></form></section></div>}
   {remove&&<div className="modal-backdrop" onClick={()=>!saving&&setRemove(null)}><section className="modal confirm" role="dialog" aria-modal="true" onClick={e=>e.stopPropagation()}><header><h2>Remove this entry?</h2><button className="icon-btn" aria-label="Close" onClick={()=>setRemove(null)}><X/></button></header><p className="confirm-copy">“{remove.row.title}” will be removed from the shared tracker.</p>{error&&<p className="confirm-copy">{error}</p>}<div className="modal-footer"><button className="secondary" onClick={()=>setRemove(null)}>Cancel</button><button className="delete-button" disabled={saving} onClick={deleteEntry}>{saving?"Removing…":"Remove entry"}</button></div></section></div>}
  </div>
 }

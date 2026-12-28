@@ -1,62 +1,83 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Users, X, Trash2, Plus } from "lucide-react";
+import { Users, X, Trash2, Plus, Download, LogOut } from "lucide-react";
+import * as api from "./care-client";
+import type { MemberView, Role } from "./care-client";
 
-type MemberView = { email: string; role: "owner" | "member"; joined: boolean; addedAt: string; you: boolean };
-type MembersResponse = { members?: MemberView[]; canManage?: boolean; error?: string };
+const ROLE_LABEL: Record<Role, string> = { owner: "Owner", admin: "Admin", caregiver: "Caregiver", viewer: "Viewer" };
+const ROLE_HELP: Record<Role, string> = {
+  owner: "Everything, including the household itself",
+  admin: "Edit records and manage caregivers and viewers",
+  caregiver: "Add and edit care records",
+  viewer: "Read only",
+};
+// Mirrors lib/care/roles.ts canAssign; the server enforces it.
+const assignable = (actor: Role): Role[] => (actor === "owner" ? ["admin", "caregiver", "viewer"] : actor === "admin" ? ["caregiver", "viewer"] : []);
 
-async function call(input: string, init?: RequestInit): Promise<MembersResponse> {
-  const res = await fetch(input, { cache: "no-store", ...init });
-  let body: MembersResponse;
-  try { body = await res.json() as MembersResponse; } catch { body = {}; }
-  if (!res.ok) throw Error(body.error || "Family access is unavailable right now.");
-  return body;
-}
-
-export default function FamilyAccess({ onClose }: { onClose: () => void }) {
+export default function FamilyAccess({ householdId, householdName, onClose, onLeft }: { householdId: string; householdName: string; onClose: () => void; onLeft: () => void }) {
   const [members, setMembers] = useState<MemberView[]>([]);
-  const [canManage, setCanManage] = useState(false);
+  const [myRole, setMyRole] = useState<Role>("viewer");
   const [email, setEmail] = useState("");
+  const [newRole, setNewRole] = useState<Role>("caregiver");
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
-  const apply = (body: MembersResponse) => { setMembers(body.members || []); setCanManage(!!body.canManage); };
+  const apply = (body: { members?: MemberView[]; role?: Role }) => { if (body.members) setMembers(body.members); if (body.role) setMyRole(body.role); };
+  const options = assignable(myRole);
+  const manages = options.length > 0;
+  const me = members.find(m => m.you);
 
   useEffect(() => {
-    call("/api/care/members").then(apply).catch(e => setError((e as Error).message)).finally(() => setBusy(false));
-  }, []);
+    api.getMembers(householdId).then(apply).catch(e => setError((e as Error).message)).finally(() => setBusy(false));
+  }, [householdId]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  async function run(action: () => Promise<MembersResponse>) {
+  async function run(action: () => Promise<{ members?: MemberView[]; role?: Role }>) {
     setBusy(true); setError("");
     try { apply(await action()); return true; } catch (e) { setError((e as Error).message); return false; } finally { setBusy(false); }
   }
   async function add(e: React.FormEvent) {
     e.preventDefault();
-    if (await run(() => call("/api/care/members", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) }))) setEmail("");
+    if (await run(() => api.addMember(householdId, email, newRole))) setEmail("");
   }
-  const remove = (who: string) => run(() => call("/api/care/members?email=" + encodeURIComponent(who), { method: "DELETE" }));
+  async function leave() {
+    if (!me || !window.confirm(`Leave ${householdName}? You'll need a new invite to get back in.`)) return;
+    setBusy(true); setError("");
+    try { await api.removeMember(householdId, me.email); onLeft(); } catch (e) { setError((e as Error).message); setBusy(false); }
+  }
 
   return <div className="modal-backdrop" onClick={() => !busy && onClose()}>
     <section className="modal" role="dialog" aria-modal="true" aria-labelledby="access-title" onClick={e => e.stopPropagation()}>
-      <header><div><h2 id="access-title"><Users size={20} /> Family access</h2><p>Only the people listed here can open the care hub.</p></div><button className="icon-btn" aria-label="Close family access" onClick={onClose}><X size={22} /></button></header>
+      <header><div><h2 id="access-title"><Users size={20} /> Family access</h2><p>Only the people listed here can open {householdName}.</p></div><button className="icon-btn" aria-label="Close family access" onClick={onClose}><X size={22} /></button></header>
       <div className="form-body">
         {error && <div className="banner error wide" role="alert">{error}</div>}
         <ul className="wide member-list">
-          {members.map(m => <li key={m.email} className="member-row">
-            <span><strong>{m.email}</strong>{m.you ? " (you)" : ""}<small>{m.role === "owner" ? "Owner" : m.joined ? "Family member" : "Invited, not signed in yet"}</small></span>
-            {canManage && m.role !== "owner" && <button className="icon-btn danger" aria-label={"Remove " + m.email} title="Remove access" disabled={busy} onClick={() => remove(m.email)}><Trash2 size={18} /></button>}
-          </li>)}
+          {members.map(m => {
+            const editable = manages && m.role !== "owner" && options.includes(m.role) && !m.you;
+            return <li key={m.email} className="member-row">
+              <span><strong>{m.email}</strong>{m.you ? " (you)" : ""}<small>{ROLE_LABEL[m.role]}{m.joined ? "" : " · invited, not signed in yet"}</small></span>
+              <span className="member-actions">
+                {editable && <select aria-label={"Role for " + m.email} value={m.role} disabled={busy} onChange={e => run(() => api.changeRole(householdId, m.email, e.target.value as Role))}>{options.map(r => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select>}
+                {editable && <button className="icon-btn danger" aria-label={"Remove " + m.email} title="Remove access" disabled={busy} onClick={() => run(() => api.removeMember(householdId, m.email))}><Trash2 size={18} /></button>}
+              </span>
+            </li>;
+          })}
           {!members.length && !error && <li className="subtle">{busy ? "Loading…" : "No one listed yet."}</li>}
         </ul>
-        {canManage ? <form className="wide member-add" onSubmit={add}>
-          <label>Add a family member by email<input type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="name@example.com" /></label>
-          <button type="submit" className="primary" disabled={busy || !email}><Plus size={18} /> Add</button>
-        </form> : <p className="wide subtle">Ask the hub owner to add or remove family members.</p>}
-        <p className="wide subtle">They sign in with ChatGPT using this email. Removing someone takes effect on their next request.</p>
+        {manages ? <form className="wide member-add" onSubmit={add}>
+          <label>Invite by email<input type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="name@example.com" /></label>
+          <label className="role-pick">Role<select value={newRole} onChange={e => setNewRole(e.target.value as Role)}>{options.map(r => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select></label>
+          <button type="submit" className="primary" disabled={busy || !email}><Plus size={18} /> Invite</button>
+        </form> : <p className="wide subtle">Ask the household owner or an admin to add or remove people.</p>}
+        <ul className="wide role-help">{(["owner", "admin", "caregiver", "viewer"] as Role[]).map(r => <li key={r}><strong>{ROLE_LABEL[r]}:</strong> {ROLE_HELP[r]}</li>)}</ul>
+        <p className="wide subtle">People sign in with ChatGPT using the invited email. Removing someone takes effect on their next request.</p>
+        <div className="wide access-footer">
+          {(myRole === "owner" || myRole === "admin") && <a className="secondary small" href={api.exportUrl(householdId)} download><Download size={16} /> Export household data</a>}
+          {myRole !== "owner" && me && <button className="secondary small" disabled={busy} onClick={leave}><LogOut size={16} /> Leave household</button>}
+        </div>
       </div>
     </section>
   </div>;
