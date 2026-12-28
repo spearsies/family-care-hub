@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Users, X, Trash2, Plus, Download, LogOut } from "lucide-react";
+import { Users, X, Trash2, Plus, Download, LogOut, AlertTriangle } from "lucide-react";
 import * as api from "./care-client";
 import type { MemberView, Role } from "./care-client";
 
@@ -21,6 +21,8 @@ export default function FamilyAccess({ householdId, householdName, onClose, onLe
   const [newRole, setNewRole] = useState<Role>("caregiver");
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
+  const [confirmName, setConfirmName] = useState("");
+  const [deleting, setDeleting] = useState(false);
   const apply = (body: { members?: MemberView[]; role?: Role }) => { if (body.members) setMembers(body.members); if (body.role) setMyRole(body.role); };
   const options = assignable(myRole);
   const manages = options.length > 0;
@@ -47,6 +49,12 @@ export default function FamilyAccess({ householdId, householdName, onClose, onLe
     if (!me || !window.confirm(`Leave ${householdName}? You'll need a new invite to get back in.`)) return;
     setBusy(true); setError("");
     try { await api.removeMember(householdId, me.email); onLeft(); } catch (e) { setError((e as Error).message); setBusy(false); }
+  }
+
+  async function removeHousehold(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true); setError("");
+    try { await api.deleteHousehold(householdId, confirmName); onLeft(); } catch (err) { setError((err as Error).message); setBusy(false); }
   }
 
   return <div className="modal-backdrop" onClick={() => !busy && onClose()}>
@@ -77,7 +85,13 @@ export default function FamilyAccess({ householdId, householdName, onClose, onLe
         <div className="wide access-footer">
           {(myRole === "owner" || myRole === "admin") && <a className="secondary small" href={api.exportUrl(householdId)} download><Download size={16} /> Export household data</a>}
           {myRole !== "owner" && me && <button className="secondary small" disabled={busy} onClick={leave}><LogOut size={16} /> Leave household</button>}
+          {myRole === "owner" && !deleting && <button className="secondary small danger-text" onClick={() => setDeleting(true)}><Trash2 size={16} /> Delete household</button>}
         </div>
+        {myRole === "owner" && deleting && <form className="wide danger-zone" onSubmit={removeHousehold}>
+          <p><AlertTriangle size={18} /> This permanently deletes {householdName}, every record in it and everyone&apos;s access. It can&apos;t be undone. Export the data first if you want a copy.</p>
+          <label>Type <strong>{householdName}</strong> to confirm<input value={confirmName} onChange={e => setConfirmName(e.target.value)} autoComplete="off" /></label>
+          <div className="access-footer"><button type="button" className="secondary small" onClick={() => { setDeleting(false); setConfirmName(""); }}>Cancel</button><button className="delete-button" disabled={busy || confirmName.trim() !== householdName}>Delete permanently</button></div>
+        </form>}
       </div>
     </section>
   </div>;
