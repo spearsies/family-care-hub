@@ -15,6 +15,13 @@
       "when": 1798476469127,
       "tag": "0001_family_members",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798479068825,
+      "tag": "0002_households",
+      "breakpoints": true
     }
   ]
 }

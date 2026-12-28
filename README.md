@@ -148,6 +148,14 @@ Google action links open a prefilled event editor, while the individual and week
 
 Run `npm test` to test calendar rules and export format using fictional data.
 
-### Family access
+### Households and family access
 
-The care API only serves people on the household's member list (`care_members`, migration `drizzle/0001_family_members.sql`). The first person to sign in after the migration is applied becomes the owner, so open the hub yourself right after deploying. The owner adds family members by email under **Family access** in the sidebar; each person's ChatGPT user ID is bound on their first visit. Anyone else who signs in gets a "limited to invited family members" message. Run `npm test` for the calendar and dashboard rules.
+Every care record belongs to one household (`households`, `household_members`, `care_entries`, `audit_log`; migration `drizzle/0002_households.sql`). Each API route under `/api/households/:id/` checks membership first through `lib/care/auth.ts`, and every query filters by household. Someone who isn't a member gets "not found", so household IDs can't be probed.
+
+- **Roles:** owner (everything), admin (records plus caregivers and viewers), caregiver (records), viewer (read only). The table lives in `lib/care/roles.ts`.
+- **Saving:** entries are saved one at a time with a version number. Only two people editing the same entry can conflict, and the loser sees the newer version.
+- **Upgrading the pilot:** `0002` moves the old single `care_state` record and the `care_members` list into a household called "Our family". The old tables stay untouched as a backup; drop them once the pilot is checked. If the pilot had no members yet, the first person to sign in becomes its owner.
+- **New households:** a signed-in person with no household is asked to name one and becomes its owner (up to 3 owned households per person).
+- **Export:** owners and admins can download everything a household holds as JSON from Family access.
+
+Run `npm test` for the calendar, dashboard, household isolation, role and conflict tests. The household tests run the real API handlers against an in-memory SQLite database (`scripts/d1-shim.mjs`).
