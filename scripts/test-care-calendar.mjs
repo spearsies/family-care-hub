@@ -29,3 +29,22 @@ const unicodeFile=calendarFile([occurrence(unicode,shift.date)],true);
 assert.ok(unicodeFile.split("\r\n").every(line=>Buffer.byteLength(line)<=75));
 assert.equal(unicodeFile.split("\r\n").filter(line=>line==="END:VEVENT").length,1);
 console.log("Care schedule recurrence, overnight overlap, timezone, export, privacy and escaping tests passed.");
+
+// Next occurrence of a shift, used by the dashboard's Upcoming list.
+const { nextOccurrence } = await import("../app/care-calendar.ts");
+assert.equal(nextOccurrence(shift,"2027-01-06")?.date,"2027-01-11");
+assert.equal(nextOccurrence({...shift,cadence:"One time"},"2027-01-06"),null);
+assert.equal(nextOccurrence({...shift,cadence:"One time",date:"2027-02-01"},"2027-01-06")?.date,"2027-02-01");
+assert.equal(nextOccurrence({...shift,repeatUntil:"2027-01-08"},"2027-01-06"),null);
+
+// Needs attention rules.
+const { attention } = await import("../app/care-status.ts");
+const { sectionById } = await import("../app/data.ts");
+const schedules=sectionById("schedules"), facilities=sectionById("facilities"), appointments=sectionById("appointments");
+assert.equal(attention(schedules,shift,"2027-03-01"),false,"confirmed repeating shift stays off the list");
+assert.equal(attention(schedules,{...shift,status:"Needs confirmation"},"2027-03-01"),true,"unconfirmed repeating shift is listed");
+assert.equal(attention(schedules,{...shift,status:"Needs confirmation",cadence:"One time"},"2027-03-01"),false,"a past unconfirmed one-time shift is over");
+assert.equal(attention(facilities,{id:"f",title:"Demo",status:"Visited",date:"2026-12-01"},"2027-01-01"),false);
+assert.equal(attention(facilities,{id:"f",title:"Demo",status:"Tour planned",date:"2026-12-01"},"2027-01-01"),true);
+assert.equal(attention(appointments,{id:"a",title:"Demo",status:"Scheduled",date:"2026-12-01"},"2027-01-01"),true,"a past appointment still needs marking");
+console.log("Upcoming and needs-attention tests passed.");
