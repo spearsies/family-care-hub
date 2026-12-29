@@ -57,3 +57,19 @@ export const auditLog = sqliteTable("audit_log", {
   action: text("action").notNull(),
   at: text("at").notNull(),
 }, t => [index("audit_log_household").on(t.householdId, t.at)]);
+
+// Stable identity mapping: a provider's subject is pinned to an existing care
+// identity only after the managed provider has verified the invited mailbox.
+export const standaloneIdentities = sqliteTable("standalone_identities", {
+  subject: text("subject").primaryKey(),
+  email: text("email").notNull().unique(),
+  careUserId: text("care_user_id").notNull().unique(),
+  createdAt: text("created_at").notNull(),
+});
+
+// Short-lived counters only; rate-limit keys contain no raw email addresses.
+export const standaloneAuthLimits = sqliteTable("standalone_auth_limits", {
+  key: text("key").primaryKey(),
+  count: integer("count").notNull(),
+  expiresAt: integer("expires_at").notNull(),
+}, t => [index("standalone_auth_limits_expires").on(t.expiresAt)]);

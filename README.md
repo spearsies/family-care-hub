@@ -154,8 +154,11 @@ Every care record belongs to one household (`households`, `household_members`, `
 
 - **Roles:** owner (everything), admin (records plus caregivers and viewers), caregiver (records), viewer (read only). The table lives in `lib/care/roles.ts`.
 - **Saving:** entries are saved one at a time with a version number. Only two people editing the same entry can conflict, and the loser sees the newer version.
-- **Upgrading the pilot:** `0002` moves the old single `care_state` record and the `care_members` list into a household called "Our family". The old tables stay untouched as a backup; drop them once the pilot is checked. If the pilot had no members yet, the first person to sign in becomes its owner.
+- **Upgrading the pilot:** `0002` moves the old single `care_state` record and the `care_members` list into a household called "Our family". The old tables stay untouched as a backup; drop them once the pilot is checked. If the pilot had no members yet, only the verified Site owner whose email is configured in the server secret `FAMILY_CARE_PILOT_OWNER_EMAIL` can claim it. Without that configuration the migrated household is not claimable; existing member invites still bind normally.
 - **New households:** a signed-in person with no household is asked to name one and becomes its owner (up to 3 owned households per person).
 - **Export:** owners and admins can download everything a household holds as JSON from Family access.
 
 Run `npm test` for the calendar, dashboard, household isolation, role and conflict tests. The household tests run the real API handlers against an in-memory SQLite database (`scripts/d1-shim.mjs`).
+
+### Standalone sign-in (development)
+See [the standalone authentication and rollout guide](docs/STANDALONE_AUTH.md) for the branded Google, Microsoft, Apple and email-code flow. Independent authentication must be configured and tested with a dedicated provider and a separate staging database before moving the existing care hub.

@@ -52,3 +52,12 @@ export const removeMember = (householdId: string, email: string) => call<Partial
 export const exportUrl = (householdId: string) => base(householdId) + "/export";
 export const deleteHousehold = (householdId: string, confirmName: string) =>
   call<{ deleted: boolean }>(base(householdId), { method: "DELETE", body: JSON.stringify({ confirmName }) });
+
+
+export async function signOut() {
+  const config = await call<{mode:string}>("/api/auth/config");
+  if(config.mode==="sites"){window.location.assign("/signout-with-chatgpt?return_to=%2F");return;}
+  await call<{ok:boolean}>("/api/auth/logout",{method:"POST",body:"{}"});
+  window.localStorage.removeItem("care-household");
+  window.location.replace("/");
+}

@@ -81,7 +81,7 @@ export default function FamilyAccess({ householdId, householdName, onClose, onLe
           <button type="submit" className="primary" disabled={busy || !email}><Plus size={18} /> Invite</button>
         </form> : <p className="wide subtle">Ask the household owner or an admin to add or remove people.</p>}
         <ul className="wide role-help">{(["owner", "admin", "caregiver", "viewer"] as Role[]).map(r => <li key={r}><strong>{ROLE_LABEL[r]}:</strong> {ROLE_HELP[r]}</li>)}</ul>
-        <p className="wide subtle">People sign in with ChatGPT using the invited email. Removing someone takes effect on their next request.</p>
+        <p className="wide subtle">Send the hub link to the invited person. They must sign in with the same email address you entered. Removing someone takes effect on their next request.</p>
         <div className="wide access-footer">
           {(myRole === "owner" || myRole === "admin") && <a className="secondary small" href={api.exportUrl(householdId)} download><Download size={16} /> Export household data</a>}
           {myRole !== "owner" && me && <button className="secondary small" disabled={busy} onClick={leave}><LogOut size={16} /> Leave household</button>}
