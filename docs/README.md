@@ -19,4 +19,6 @@ Current documentation for the **cloudflare-standalone** branch, maintained with 
 
 ## Documentation maintenance
 
+Follow the agreed [development workflow](../CONTRIBUTING.md) for all future feature and documentation changes.
+
 Update the applicable guide and changelog in the same change as behavior, migrations, permissions or provider configuration. Mark features as planned, implemented locally, or verified live; do not treat a successful build as live acceptance. Do not include real family records, credentials, tokens, live authentication logs, or unredacted screenshots.
