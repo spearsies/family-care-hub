@@ -4,7 +4,7 @@ Standalone branch only. Dates reflect engineering work and owner-reported accept
 
 ## 2026-12-29 — roadmap update (planning only)
 
-- Recorded proposed permission-aware Family Care Assistant (AI agent) in GitHub and ClickUp. No code, provider integration or deployment changes.
+- Recorded proposed permission-aware Family Care Assistant (AI agent) in GitHub and ClickUp. OpenAI is the preferred initial provider; Responses API proposed for evaluation. No code, provider integration or deployment changes.
 
 ## 2026-12-28 — independent invitation-capable family pilot
 

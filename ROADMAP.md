@@ -42,4 +42,4 @@ See [feature design](docs/future/BOX_DOCUMENTS.md) and [ClickUp backlog](https:/
 
 ## Future feature: Family Care Assistant (AI agent)
 
-See [feature proposal](docs/future/AI_ASSISTANT.md) and [ClickUp backlog](https://app.clickup.com/t/1gaed0v9tvf). Start with permission-aware, read-only questions and summaries; add human-approved drafts/actions and opt-in reminders later. Privacy, tenant isolation, provider selection, cost limits and security acceptance are prerequisites. Not implemented.
+See [feature proposal](docs/future/AI_ASSISTANT.md) and [ClickUp backlog](https://app.clickup.com/t/1gaed0v9tvf). Start with permission-aware, read-only questions and summaries; add human-approved drafts/actions and opt-in reminders later. OpenAI is the preferred initial provider; model selection, privacy/data controls, tenant isolation, cost limits and security acceptance remain prerequisites. Not implemented.
