@@ -1,5 +1,7 @@
 # Security review — Family Care Hub
 
+> Historical review of the original main/Sites implementation. For standalone trust-boundary changes, current release evidence and unresolved security gates see [Standalone acceptance and security checklist](ACCEPTANCE.md). Do not use this historical text as instructions to allow first-visitor ownership or trust incoming headers outside Sites.
+
 **Date:** Dec 28, 2026 · **Scope:** the app and API on `main` after the households change (PR #2), plus this branch. **Method:** code read of every API route, the auth and role layer, the client, and dependencies; automated tests; manual requests against a locally built Worker.
 
 This is an internal engineering review, not an independent penetration test. Have an outside reviewer repeat it before taking paying customers.

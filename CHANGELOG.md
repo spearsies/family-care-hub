@@ -1,0 +1,26 @@
+# Changelog
+
+Standalone branch only. Dates reflect engineering work and owner-reported acceptance; this is not an automatic deployment log.
+
+## 2026-12-28 — independent invitation-capable family pilot
+
+Baseline [f345a96](https://github.com/spearsies/family-care-hub/commit/f345a96ab6fab8ded41b9ac92b57b77a9d35674f).
+
+### Implemented
+- Independent Cloudflare Worker/D1 hosting and verified Supabase identity boundary; invite-only household access and designated-owner household creation.
+- Six-digit email-code sign-in and Google callback implementation; Google end-to-end not yet working in reported production test.
+- Household membership and roles, per-entry records, owner/admin export, owner deletion and local isolation/conflict tests.
+- Generic Resend invitation email, send/resend UI, pending/joined tracking, provider acceptance/failure status and retry limits.
+- Additive migration 0003: invite status, invite attempt timestamp and first recorded join timestamp.
+
+### Verified by owner
+- Live email-code sign-in, household setup, family/caregiver membership.
+- Successful remote migration 0003 and invitation sending.
+- Current GitHub branch head verified. No prior record import needed for the independent household.
+
+### Not yet verified or planned
+- Live invite acceptance/roles/revocation, cross-household acceptance, Google OAuth resolution, Microsoft and Apple account support, custom domain, recovery/backup and broader security review.
+- Document/Box feature, live calendar sync, remaining scheduling/reminder work, mobile and commercial readiness.
+
+### Documentation
+- Current standalone README and docs index; user and admin guides, architecture, operations, release acceptance, roadmap and Box proposal. Historical Sites notes remain in prior Git history.

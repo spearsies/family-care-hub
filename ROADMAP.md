@@ -1,12 +1,12 @@
 # Family Care Hub — implementation roadmap
 
-## 1. Household pilot (current)
+## 1. Household pilot (original Sites and independent pilot)
 - Invite-only shared care dashboard, care shifts and daily/weekly repeat patterns.
 - Overlap and missing-shift indicators; appointments, tasks, payment status, contacts and planning.
 - Hand off selected shifts to Google Calendar and import iCalendar files into Apple/Google/Outlook. This is not ongoing synchronization.
 - Test with fictional data, then with invited family members.
 
-## 2. Standalone web MVP
+## 2. Standalone web MVP — in development
 - Move authentication beyond the Sites pilot to a supported production identity provider. Create authenticated household membership/invites with administrator, caregiver, and read-only roles.
 - Replace shared singleton care_state with tenant-keyed records, row-level authorization on every request, robust schema validation, audit history, export/deletion, backups and retention policy. Test cross-tenant isolation before accepting customer records.
 - Model care recipients, caregiver availability, scheduling, recurring shift exceptions and notifications.
@@ -26,4 +26,16 @@
 
 ## Guardrails
 - Never copy a user's care records, calendar tokens, payment details, API credentials or live identity into source control.
-- The current pilot is not a multi-tenant service. No commercial deployment until the requirements above are implemented and verified.
+- Household-scoped storage and role checks are implemented, but live tenant isolation and production security acceptance remain outstanding. No commercial deployment until the requirements above are implemented and verified.
+
+## Current independent deployment — December 28, 2026
+
+- Owner confirmed six-digit email sign-in, household setup, family/caregiver membership, D1 migration 0003 and successful invitation sending.
+- Continue live invite acceptance, role/revocation and two-household isolation tests.
+- Fix Google OAuth callback and then evaluate personal Microsoft/Outlook and Apple account sign-in.
+- Configure custom domain, update invitation URL and redirect allowlists, verify monitoring, backups and recovery.
+- Continue scheduling/reminder improvements and accessible web/mobile testing.
+
+## Future feature: documents and Box
+
+See [feature design](docs/future/BOX_DOCUMENTS.md) and [ClickUp backlog](https://app.clickup.com/t/1gaed0v9rgn). Phase in private document references, Box selection via authorized account, and optional secure upload/import after document-level permissions, scanning, recovery and privacy review. Not implemented.
