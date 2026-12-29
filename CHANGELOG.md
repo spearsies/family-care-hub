@@ -2,6 +2,10 @@
 
 Standalone branch only. Dates reflect engineering work and owner-reported acceptance; this is not an automatic deployment log.
 
+## 2026-12-29 — roadmap update (planning only)
+
+- Recorded proposed permission-aware Family Care Assistant (AI agent) in GitHub and ClickUp. No code, provider integration or deployment changes.
+
 ## 2026-12-28 — independent invitation-capable family pilot
 
 Baseline [f345a96](https://github.com/spearsies/family-care-hub/commit/f345a96ab6fab8ded41b9ac92b57b77a9d35674f).

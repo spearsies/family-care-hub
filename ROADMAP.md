@@ -39,3 +39,7 @@
 ## Future feature: documents and Box
 
 See [feature design](docs/future/BOX_DOCUMENTS.md) and [ClickUp backlog](https://app.clickup.com/t/1gaed0v9rgn). Phase in private document references, Box selection via authorized account, and optional secure upload/import after document-level permissions, scanning, recovery and privacy review. Not implemented.
+
+## Future feature: Family Care Assistant (AI agent)
+
+See [feature proposal](docs/future/AI_ASSISTANT.md) and [ClickUp backlog](https://app.clickup.com/t/1gaed0v9tvf). Start with permission-aware, read-only questions and summaries; add human-approved drafts/actions and opt-in reminders later. Privacy, tenant isolation, provider selection, cost limits and security acceptance are prerequisites. Not implemented.
