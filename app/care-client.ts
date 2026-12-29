@@ -43,10 +43,11 @@ export const updateEntry = (householdId: string, row: Entry, version: number) =>
 export const deleteEntry = (householdId: string, id: string) =>
   call<{ deleted: string }>(base(householdId) + "/entries/" + encodeURIComponent(id), { method: "DELETE" });
 
-export type MemberView = { email: string; role: Role; joined: boolean; addedAt: string; you: boolean };
-type Members = { members: MemberView[]; role: Role };
+export type MemberView = { email: string; role: Role; joined: boolean; addedAt: string; joinedAt?: string | null; inviteStatus?: string | null; inviteAttemptAt?: string | null; you: boolean };
+type Members = { members: MemberView[]; role: Role; notice?: string };
 export const getMembers = (householdId: string) => call<Members>(base(householdId) + "/members");
 export const addMember = (householdId: string, email: string, role: Role) => call<Members>(base(householdId) + "/members", { method: "POST", body: JSON.stringify({ email, role }) });
+export const resendInvite = (householdId: string, email: string) => call<Members>(base(householdId) + "/members", { method: "PUT", body: JSON.stringify({ email }) });
 export const changeRole = (householdId: string, email: string, role: Role) => call<Members>(base(householdId) + "/members", { method: "PATCH", body: JSON.stringify({ email, role }) });
 export const removeMember = (householdId: string, email: string) => call<Partial<Members> & { left?: boolean }>(base(householdId) + "/members?email=" + encodeURIComponent(email), { method: "DELETE" });
 export const exportUrl = (householdId: string) => base(householdId) + "/export";

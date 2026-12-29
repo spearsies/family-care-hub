@@ -28,6 +28,9 @@ export const householdMembers = sqliteTable("household_members", {
   userId: text("user_id"),
   role: text("role").notNull().default("caregiver"),
   addedAt: text("added_at").notNull(),
+  joinedAt: text("joined_at"),
+  inviteStatus: text("invite_status"),
+  inviteAttemptAt: text("invite_attempt_at"),
 }, t => [
   primaryKey({ columns: [t.householdId, t.email] }),
   uniqueIndex("household_members_household_user").on(t.householdId, t.userId),

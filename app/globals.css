@@ -58,3 +58,7 @@
 .legal-back a,.legal-links a,.legal-footer a{color:inherit}
 .legal-links{margin-top:32px;color:#6b7280}
 .legal-footer{text-align:center;font-size:.85rem;color:#6b7280;padding:12px 0 24px}
+
+/* Invitation controls wrap instead of overflowing the access panel on phones. */
+.member-row{flex-wrap:wrap}
+.member-actions{flex-wrap:wrap;justify-content:flex-end;max-width:100%}

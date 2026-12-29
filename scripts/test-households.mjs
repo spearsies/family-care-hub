@@ -151,3 +151,51 @@ assert.equal((await json(await listEntries(req(bob), db, B))).body.entries.lengt
 for (const n of [1, 2, 3]) assert.equal((await createHousehold(req(alice, "POST", { name: "Extra " + n }), db)).status, 201);
 assert.equal((await createHousehold(req(alice, "POST", { name: "Too many" }), db)).status, 400);
 console.log("Household migration, isolation, role, conflict, validation and export tests passed.");
+
+// Invitation messages: no live email, only a mocked provider.
+{
+  const { resendInvite } = await import("../lib/care/members.ts");
+  const db = createD1();
+  migrate(db, migrations, 0, 3);
+  const owner = user("invite-owner", "owner@example.com");
+  const H = (await json(await createHousehold(req(owner,"POST",{name:"Private test household"}),db))).body.household.id;
+  const cfg = { RESEND_API_KEY:"mock-only", FCH_INVITE_FROM:"noreply@example.com" };
+  const old = await json(await addMember(req(owner,"POST",{email:"old@example.com",role:"viewer"}),db,H,cfg));
+  assert.match(old.body.notice,/migration/);
+  migrate(db,migrations,3);
+  const originalFetch = globalThis.fetch;
+  let calls = 0, providerOk = true;
+  globalThis.fetch = async (url, init) => {
+    calls++;
+    assert.equal(url,"https://api.resend.com/emails");
+    assert.equal(new Headers(init.headers).get("authorization"),"Bearer mock-only");
+    const body=JSON.parse(init.body);
+    assert.ok(body.to.length===1 && body.to[0].endsWith("@example.com"));
+    assert.match(body.html,/family-care-hub\.stan-spears\.workers\.dev\/auth\/sign-in/);
+    assert.ok(!JSON.stringify(body).includes("Private test household"));
+    return providerOk ? Response.json({id:"mock-message-id"}) : Response.json({message:"failure"},{status:500});
+  };
+  try {
+    const invite=await json(await addMember(req(owner,"POST",{email:"new@example.com",role:"caregiver"}),db,H,cfg));
+    assert.equal(invite.body.members.find(m=>m.email==="new@example.com").inviteStatus,"accepted");
+    assert.equal(calls,1);
+    assert.equal((await json(await resendInvite(req(owner,"PUT",{email:"new@example.com"}),db,H,cfg))).status,200);
+    assert.equal(calls,1,"cooldown prevents duplicate emails");
+    const caregiver=user("new-id","new@example.com");
+    await listHouseholds(req(caregiver),db);
+    const joined=(await json(await listMembers(req(owner),db,H))).body.members.find(m=>m.email==="new@example.com");
+    assert.equal(joined.joined,true); assert.ok(joined.joinedAt);
+    assert.equal((await resendInvite(req(caregiver,"PUT",{email:"old@example.com"}),db,H,cfg)).status,403);
+    assert.equal((await resendInvite(req(owner,"PUT",{email:"new@example.com"}),db,H,cfg)).status,400);
+    assert.equal((await resendInvite(req(user("stranger","stranger@example.com"),"PUT",{email:"old@example.com"}),db,H,cfg)).status,404);
+    assert.equal(calls,1);
+    providerOk=false;
+    const failed=await json(await resendInvite(req(owner,"PUT",{email:"old@example.com"}),db,H,cfg));
+    assert.equal(failed.body.members.find(m=>m.email==="old@example.com").inviteStatus,"failed");
+    assert.equal(calls,2);
+    await removeMember(req(owner,"DELETE",undefined,"/api?email=old@example.com"),db,H);
+    await addMember(req(owner,"POST",{email:"old@example.com",role:"viewer"}),db,H,cfg);
+    assert.equal(calls,2,"delete and re-add cannot bypass cooldown");
+  } finally { globalThis.fetch=originalFetch; }
+}
+console.log("Invitation migration, email payload, joined dates, permission and cooldown tests passed.");

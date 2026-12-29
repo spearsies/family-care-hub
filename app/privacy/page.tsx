@@ -12,8 +12,8 @@ export default function Privacy() {
     <ul>
       <li><strong>Sign-in details.</strong> When you sign in, Supabase Auth verifies your identity and returns a user ID and verified email address. We use these to recognize you and to match invitations.</li>
       <li><strong>What your household enters.</strong> Caregiver schedules, appointments, tasks, contacts, payment status, family decisions, care facility research and notes. Because this is about caring for someone, it can include information about that person&apos;s health and daily needs.</li>
-      <li><strong>Invitations.</strong> The email addresses and roles that household owners and admins add.</li>
-      <li><strong>Activity history.</strong> A record of who created, changed, deleted or exported household records, and when. It holds no record contents.</li>
+      <li><strong>Invitations.</strong> The email addresses and roles that household owners and admins add, invitation email attempt status and dates, and first verified join date when recorded.</li>
+      <li><strong>Activity history.</strong> A record of who created, changed, deleted or exported household records, and when. Invitation sending attempts include a hash of the recipient address for rate limiting. It holds no care record contents.</li>
       <li><strong>Technical data.</strong> Our hosting providers process standard request data such as IP addresses and error logs to run and protect the service.</li>
     </ul>
 
@@ -31,7 +31,7 @@ export default function Privacy() {
     <h2>Who can see your information</h2>
     <ul>
       <li><strong>Your household.</strong> Only people the owner or an admin has invited can open a household. Owners, admins and caregivers can change records; viewers can only read them.</li>
-      <li><strong>Service providers.</strong> {LEGAL.hostingProviders} host the app and its database for us, under their own security and privacy terms.</li>
+      <li><strong>Service providers.</strong> {LEGAL.hostingProviders} host the app and its database for us, under their own security and privacy terms. Resend processes recipient email addresses and generic invitation messages to deliver emails; invitation messages contain no care details.</li>
       <li><strong>When the law requires it.</strong> We may disclose information to comply with a valid legal request, or to protect someone&apos;s safety.</li>
     </ul>
 

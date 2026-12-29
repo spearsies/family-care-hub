@@ -5,5 +5,7 @@ declare namespace Cloudflare {
     SUPABASE_URL?: string;
     SUPABASE_PUBLISHABLE_KEY?: string;
     FCH_OWNER_EMAIL?: string;
+    RESEND_API_KEY?: string;
+    FCH_INVITE_FROM?: string;
   }
 }
