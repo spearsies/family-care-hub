@@ -48,3 +48,12 @@ Owner approved preview access and isolated staging only; production deployment a
 At this checkpoint the Supabase project is still provisioning (Coming up); auth controls are disabled. Pending setup: exact stable preview Site URL and `/auth/complete` redirect allowlist; six-digit email OTP and code email template; staging owner; dedicated Google OAuth configuration; controlled mail and real browser acceptance. No successful live application sign-in is claimed.
 
 Local build, npm tests, TypeScript and lint passed after the Wrangler change. npm audit reports 16 findings (including critical React Server Components and Vite advisories); these are unresolved dependency review/release gates, not evidence of exploitation. Do not run blanket audit fix or deploy to production.
+
+
+### Provider configuration follow-up
+
+Supabase provisioning completed. In the staging project only, saved the stable preview origin as Site URL, added exactly that origin plus `/auth/complete` to the redirect allowlist, and saved six-digit email OTP. Email confirmation remains enabled and anonymous sign-in remains disabled.
+
+Published configuration commit `1286f6265fa3548d7334c44b29765ee92dcc8fed`: CI run 52822023222 passed; Cloudflare reported Preview deployment `8cdc4df9-e77a-4f15-a404-8f264775a6b1`. Dashboard verified the staging URL/publishable key and isolated D1 binding. Added the authorized staging owner as encrypted Preview-only runtime configuration; no personal address was committed. The browser now renders the Family Care Hub sign-in form behind Access. This verifies rendering/configuration, not successful application sign-in.
+
+Email-code acceptance is blocked on dedicated staging SMTP: the Free built-in mail service does not permit editing the default magic-link-only template. SMTP form prepared but not saved; no credentials copied from production and no mail sent. Owner must enter/save a separate scoped SMTP credential. Then update sign-up and magic-link templates to show `{{ .Token }}` and run the authorized email-code acceptance test. Google stays disabled pending dedicated staging OAuth credentials for callback `https://gpnlupnilxamrdsaiaer.supabase.co/auth/v1/callback`. Do not reuse production OAuth secrets or alter production registration without approval.
