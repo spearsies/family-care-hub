@@ -130,9 +130,15 @@ export async function standaloneAuth(request: Request, env: AuthEnv, next: (requ
     for (const cookie of outgoing.values()) h.append("Set-Cookie",cookie);
     return new Response(response.body,{status:response.status,statusText:response.statusText,headers:h});
   }
+  function signalSessionChange() {
+    // Random display marker contains no identity or credential. HttpOnly auth
+    // cookies and remote getUser verification remain the security boundary.
+    outgoing.set("__Host-fch-session-state", serializeCookieHeader("__Host-fch-session-state",crypto.randomUUID(),{path:"/",secure:true,sameSite:"lax"}));
+  }
   function clearAuthCookies() {
     // Include cookies issued earlier in this request, plus incoming chunks and
     // PKCE cookies. Clear locally even if provider logout is unavailable.
+    if ([...cookieJar].some(([name,value]) => name.startsWith(AUTH_COOKIE) && value)) signalSessionChange();
     const names = new Set([AUTH_COOKIE, ...cookieJar.keys()]);
     for (const name of names) if (name.startsWith(AUTH_COOKIE)) {
       cookieJar.delete(name);
@@ -171,7 +177,7 @@ export async function standaloneAuth(request: Request, env: AuthEnv, next: (requ
       if (!originOk) return json("Invalid request.",403);
       try { await supabase.auth.signOut({scope:"local"}); }
       catch { /* Browser sign-out must not depend on provider availability. */ }
-      finally { clearAuthCookies(); }
+      finally { clearAuthCookies(); signalSessionChange(); }
       return finish(redirect("/auth/sign-in"));
     }
     const completingEmailCode = path === "/auth/verify" && request.method === "POST";
@@ -212,7 +218,10 @@ export async function standaloneAuth(request: Request, env: AuthEnv, next: (requ
       clearAuthCookies();
       return finish(api ? json("This account is not invited to the care hub.",401) : redirect("/auth/sign-in?status=denied"));
     }
-    if (path === "/auth/complete" || completingEmailCode) return finish(redirect("/"));
+    if (path === "/auth/complete" || completingEmailCode) {
+      signalSessionChange();
+      return finish(redirect("/"));
+    }
     if (api && !["GET","HEAD"].includes(request.method) && !originOk) return finish(json("Invalid request.",403));
     if (api && path === "/api/households" && request.method === "POST" && email !== owner) {
       return finish(json("Only the designated owner can create households.",403));

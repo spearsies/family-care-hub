@@ -52,3 +52,8 @@ Do not mark the release as commercially ready until the applicable gates are met
 `npm test` now includes `scripts/test-auth-lifecycle.mjs`, using the installed Supabase SDK with mocked provider responses and an in-memory D1 shim. It covers Google start/callback PKCE continuity, missing/denied/expired callback handling, unconfirmed users, failed-session cleanup, expired/invalid session storage, provider outages, logout failures, cookie chunks, form body bounds, duplicate fields and configured CSP origin. Integrated Worker/handler checks cover invited-user binding, cross-household denial, viewer write/export denial, stable-ID mismatch and revocation. Existing tests retain the full role matrix, concurrency and invitation cooldown coverage.
 
 These checks do not close live acceptance rows above. Remaining gates include the actual Google failure, Microsoft/Apple setup, live invitation/role/revocation checks, provider-side logout/replay semantics, auth-volume limits, monitoring and restore acceptance. See [verification record](AUTH_RECOVERY.md).
+
+
+### PR #10 cross-tab regression
+
+Verify on the restricted staging preview: open an authorized fictional record and edit dialog in one tab; sign out in a second tab; the first tab must replace all household content with a reload prompt. Sign in as the other authorized identity and confirm reload lists only that identity's household. Repeat with a denied API response and browser back/forward restoration. Confirm that pending responses cannot restore old records. Test implementation and staging evidence are tracked in [AUTH_RECOVERY.md](AUTH_RECOVERY.md#cross-tab-household-state-recovery--december-30); this does not close production or full role/revocation acceptance.

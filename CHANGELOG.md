@@ -2,6 +2,12 @@
 
 Standalone branch only. Dates reflect engineering work and owner-reported acceptance; this is not an automatic deployment log.
 
+## 2026-12-30 — cross-tab household state clearing (PR #10, not production)
+
+- Unmount loaded records, member lists and drafts after session-marker changes, denied API access, and page restoration. Discard late API results after identity changes.
+- Preserve HttpOnly credentials and server-side household authorization; use a non-secret random marker only for display invalidation.
+- Added regression coverage; staging verification pending the preview update. See [verification record](docs/AUTH_RECOVERY.md#cross-tab-household-state-recovery--december-30).
+
 ## 2026-12-30 — restricted PR #10 staging (not production)
 
 - Recorded isolated Preview D1 and Supabase bindings, matching the approved Access-protected preview host. Production provider/database bindings remain unchanged.

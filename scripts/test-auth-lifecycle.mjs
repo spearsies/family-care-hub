@@ -61,6 +61,10 @@ try {
   const completed=await standaloneAuth(req("/auth/complete?code=mock-code",{headers:{cookie:pkce}}),env,next);
   assert.equal(completed.headers.get("location"),"/");
   assert.equal(tokenCalls,1);
+  const marker=completed.headers.getSetCookie().find(c=>c.startsWith("__Host-fch-session-state="));
+  assert.ok(marker); assert.match(marker,/Secure/); assert.match(marker,/Path=\//);
+  assert.doesNotMatch(marker,/HttpOnly|owner-id|owner@example|mock-refresh/);
+  assert.ok(completed.headers.getSetCookie().filter(c=>c.startsWith("__Host-fch-auth")).every(c=>/HttpOnly/.test(c)));
   assert.match(completed.headers.get("set-cookie"),/__Host-fch-auth=/);
 
   const before=tokenCalls;
@@ -90,6 +94,8 @@ try {
   logoutStatus=500;
   const signedOut=await standaloneAuth(post("/auth/sign-out",{},sessionCookie()),env,next);
   assert.equal(signedOut.headers.get("location"),"/auth/sign-in"); cleared(signedOut);
+  const logoutMarker=signedOut.headers.getSetCookie().find(c=>c.startsWith("__Host-fch-session-state="));
+  assert.ok(logoutMarker); assert.notEqual(logoutMarker,marker);
 
   // SDK failures must still remove chunked browser cookies and PKCE state.
   const chunked=sessionCookie().replace("__Host-fch-auth=","__Host-fch-auth.0=")+"; __Host-fch-auth-code-verifier=stale";

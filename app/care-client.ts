@@ -1,18 +1,26 @@
 // Browser-side calls to the household API.
 import { sections, type Entry } from "./data";
+import { invalidateSessionView, sessionMarker } from "./session-state";
 
 export type Role = "owner" | "admin" | "caregiver" | "viewer";
 export type Household = { id: string; name: string; role: Role };
 export type Data = Record<string, Entry[]>;
 type EntryView = { id: string; section: string; data: Entry; version: number; updatedAt: string };
 export class ApiError extends Error {
-  constructor(message: string, public status: number, public body: Record<string, unknown> = {}) { super(message); }
+  status: number;
+  body: Record<string, unknown>;
+  constructor(message: string, status: number, body: Record<string, unknown> = {}) { super(message); this.status=status; this.body=body; }
 }
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
+  const marker = sessionMarker(document.cookie);
   const res = await fetch(path, { cache: "no-store", ...init, headers: init?.body ? { "Content-Type": "application/json" } : undefined });
   let body: Record<string, unknown> = {};
   try { body = await res.json() as Record<string, unknown>; } catch { /* not JSON */ }
+  if (sessionMarker(document.cookie) !== marker || [401,403,404].includes(res.status)) {
+    invalidateSessionView();
+    throw new ApiError("Your session or access changed. Reload your workspace.", res.status);
+  }
   if (!res.ok) throw new ApiError(typeof body.error === "string" ? body.error : `The server returned an error (${res.status}).`, res.status, body);
   return body as T;
 }
