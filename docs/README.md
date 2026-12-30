@@ -18,6 +18,10 @@ Current documentation for the **cloudflare-standalone** branch, maintained with 
 - [Future Box and document integration](future/BOX_DOCUMENTS.md).
 - [Future Family Care Assistant (AI agent)](future/AI_ASSISTANT.md).
 
+## Business planning
+
+- [Business plan, three-year financial model and editable assumptions](business/README.md) — proposed commercial strategy and planning scenarios; not approved pricing or launch.
+
 ## Documentation maintenance
 
 Follow the agreed [development workflow](../CONTRIBUTING.md) for all future feature and documentation changes.

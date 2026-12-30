@@ -23,6 +23,7 @@ The app is a coordination tool, not a medical record, bank, emergency response s
 | Developers and maintainers | [Architecture and API](docs/ARCHITECTURE.md) |
 | Deployment operators | [Cloudflare setup](docs/cloudflare-standalone.md) and [Operations runbook](docs/OPERATIONS.md) |
 | Security and release reviewers | [Security and acceptance checklist](docs/ACCEPTANCE.md) |
+| Business planning | [Business plan and financial model](docs/business/README.md) |
 | Product planning | [Roadmap](ROADMAP.md) and [Box/documents feature](docs/future/BOX_DOCUMENTS.md) |
 
 ## Development

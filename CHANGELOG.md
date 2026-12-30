@@ -2,6 +2,10 @@
 
 Standalone branch only. Dates reflect engineering work and owner-reported acceptance; this is not an automatic deployment log.
 
+## 2026-12-29 — business planning (documentation only)
+
+- Added formal business plan, three-year conservative/base/optimistic financial projections, editable assumptions and reproducible monthly/annual CSVs. Linked from README, documentation index and roadmap. No app code, database migration, pricing activation, expenditure or deployment requested.
+
 ## 2026-12-29 — roadmap update (planning only)
 
 - Recorded proposed permission-aware Family Care Assistant (AI agent) in GitHub and ClickUp. OpenAI is the preferred initial provider; Responses API proposed for evaluation. No code, provider integration or deployment changes.

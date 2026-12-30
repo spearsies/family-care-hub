@@ -1,0 +1,122 @@
+{
+  "version": "2026-12-29",
+  "currency": "USD",
+  "startYear": 2027,
+  "prelaunchMonths": 3,
+  "prices": {
+    "plus": 9.99,
+    "ai": 19.99
+  },
+  "refundRate": 0.02,
+  "feeRate": 0.15,
+  "freeHouseholdsPerPaid": 2,
+  "freeUnitCost": 0.2,
+  "plusUnitCost": 0.5,
+  "aiUnitCost": 2.5,
+  "startupCost": 10000,
+  "founderEconomicCostMonthly": 2500,
+  "scenarios": {
+    "conservative": {
+      "aiMix": 0.1,
+      "churn": 0.06,
+      "newPaidMonthly": [
+        12,
+        25,
+        40
+      ],
+      "cac": [
+        45,
+        45,
+        50
+      ],
+      "infra": [
+        100,
+        150,
+        250
+      ],
+      "support": [
+        250,
+        400,
+        700
+      ],
+      "maintenance": [
+        400,
+        500,
+        750
+      ],
+      "admin": [
+        150,
+        200,
+        250
+      ]
+    },
+    "base": {
+      "aiMix": 0.2,
+      "churn": 0.04,
+      "newPaidMonthly": [
+        30,
+        75,
+        150
+      ],
+      "cac": [
+        30,
+        32,
+        35
+      ],
+      "infra": [
+        100,
+        200,
+        400
+      ],
+      "support": [
+        350,
+        800,
+        1800
+      ],
+      "maintenance": [
+        500,
+        750,
+        1200
+      ],
+      "admin": [
+        200,
+        250,
+        400
+      ]
+    },
+    "optimistic": {
+      "aiMix": 0.3,
+      "churn": 0.025,
+      "newPaidMonthly": [
+        50,
+        150,
+        300
+      ],
+      "cac": [
+        25,
+        28,
+        30
+      ],
+      "infra": [
+        125,
+        300,
+        750
+      ],
+      "support": [
+        500,
+        1500,
+        4000
+      ],
+      "maintenance": [
+        650,
+        1000,
+        2000
+      ],
+      "admin": [
+        250,
+        400,
+        700
+      ]
+    }
+  }
+}

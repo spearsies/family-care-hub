@@ -43,3 +43,7 @@ See [feature design](docs/future/BOX_DOCUMENTS.md) and [ClickUp backlog](https:/
 ## Future feature: Family Care Assistant (AI agent)
 
 See [feature proposal](docs/future/AI_ASSISTANT.md) and [ClickUp backlog](https://app.clickup.com/t/1gaed0v9tvf). Start with permission-aware, read-only questions and summaries; add human-approved drafts/actions and opt-in reminders later. OpenAI is the preferred initial provider; model selection, privacy/data controls, tenant isolation, cost limits and security acceptance remain prerequisites. Not implemented.
+
+## Commercial strategy and financial planning
+
+See [business plan and financial projections](docs/business/README.md). Proposed household subscription tiers Free / $9.99 Plus / $19.99 AI; no price or launch approval. Review pilot willingness to pay, measured conversion, churn, acquisition cost, provider fees and cash runway. Complete commercial/security gates before monetization. Reconcile actuals and revise assumptions monthly, review strategy quarterly, and synchronize ClickUp billing and launch milestones. The 2027–2029 financial scenarios are estimates, not delivery deadlines.
