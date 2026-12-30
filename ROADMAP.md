@@ -8,6 +8,7 @@
 
 ## 2. Standalone web MVP — in development
 - PR #10 restricted staging: isolated D1 prepared; separate Supabase project connected with exact redirects and six-digit OTP. Staging SMTP/email-code sign-in and selected two-household live isolation checks passed. Cross-tab stale-state clearing is implemented pending preview verification; Google setup, dependency advisory review and remaining live acceptance remain open; see [staging checkpoint](docs/AUTH_RECOVERY.md#restricted-pr-10-staging).
+- PR #10 same-record concurrent-edit conflict passed in staging. Invitation delivery is blocked on dedicated staging Resend configuration; environment-specific invitation links are fixed locally with regression tests, pending preview publication.
 - Move authentication beyond the Sites pilot to a supported production identity provider. Create authenticated household membership/invites with administrator, caregiver, and read-only roles.
 - Replace shared singleton care_state with tenant-keyed records, row-level authorization on every request, robust schema validation, audit history, export/deletion, backups and retention policy. Test cross-tenant isolation before accepting customer records.
 - Model care recipients, caregiver availability, scheduling, recurring shift exceptions and notifications.

@@ -14,6 +14,7 @@ See [Cloudflare setup](cloudflare-standalone.md). Check that the Cloudflare buil
 | FCH_OWNER_EMAIL | Designated owner email | Worker runtime variable |
 | RESEND_API_KEY | Send-only invitation API key | Encrypted Worker Secret |
 | FCH_INVITE_FROM | Verified invitation sender email | Worker runtime variable |
+| FCH_INVITE_ORIGIN | Trusted HTTPS application origin for invitation links; separate preview/production values | Worker config |
 | Custom SMTP | Auth-code delivery | Supabase Authentication SMTP settings, separate Resend key |
 
 Use restricted sending-only keys; do not paste them into source, tickets, chat or logs. Keep secrets separate for production and staging; confirm `keep_vars`/runtime settings are retained after deploying. Rotate exposed credentials immediately and verify both mail paths afterwards.
@@ -56,7 +57,7 @@ npx wrangler d1 migrations apply DB --remote
 | Google callback 500 unable to exchange external code | Review Supabase Auth log details and Google OAuth web-client credentials/redirect registration; exact externally reported error is not yet diagnosed. Google provider callback is the Supabase /auth/v1/callback; Supabase allowed application redirect is the Worker /auth/complete. |
 | D1 binding 10181 / all-zero database identifier | Wrong branch or old configuration. Check build branch and actual DB binding; never use placeholder IDs. |
 | No pending migrations but schema is out of date | Confirm correct updated checkout and list SQL files. Do not manually reapply an already recorded migration. |
-| Invitation email not configured | Set runtime RESEND_API_KEY Secret and verified FCH_INVITE_FROM; check deployment and migration 0003. |
+| Invitation email not configured | Set runtime RESEND_API_KEY Secret, verified FCH_INVITE_FROM and FCH_INVITE_ORIGIN; check deployment and migration 0003. |
 | Email accepted but not received | Check Resend logs/spam; no proof of inbox delivery in the UI. Respect retry cooldown. |
 | Access denied or missing household | Check invite exact email, role and owner setting. Do not create replacement households or bypass authorization. |
 

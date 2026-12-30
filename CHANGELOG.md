@@ -2,6 +2,11 @@
 
 Standalone branch only. Dates reflect engineering work and owner-reported acceptance; this is not an automatic deployment log.
 
+## 2026-12-30 — environment-specific invitation links (PR #10, not production)
+
+- Replace hard-coded production invitation links with validated runtime `FCH_INVITE_ORIGIN`; configure separate preview and production origins and fail closed on missing/invalid values.
+- Add mocked email regression coverage. Live staging same-record conflict handling passed; invitation sending correctly reported missing configuration. Fixtures restored; live delivery awaits dedicated staging credentials.
+
 ## 2026-12-30 — cross-tab household state clearing (PR #10, not production)
 
 - Unmount loaded records, member lists and drafts after session-marker changes, denied API access, and page restoration. Discard late API results after identity changes.

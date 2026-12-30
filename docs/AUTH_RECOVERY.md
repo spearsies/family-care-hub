@@ -68,3 +68,12 @@ Testing found old tabs retained already-loaded records and drafts after logout/a
 A client boundary unmounts the entire household workspace (including members and dialogs) when the marker changes, on pagehide/back-forward restoration, or when a household API returns 401/403/404. Marker checks run every 500 ms and on focus/visibility/pageshow; suspended tabs check on resume. Reload is explicit so unsaved drafts cannot silently move to another identity. In-flight API results are discarded if the marker changed while awaiting the response. A 404 for a deleted record also conservatively clears the view; ordinary 409 conflicts keep their existing behavior.
 
 Local npm tests, TypeScript, lint and build pass. Tests cover marker lifecycle, background/resume checks, bfcache, denied API responses and late identity-change responses. Existing mock-expiry diagnostics and Vinext dynamic-import warnings remain. Staging verification of this new fix remains pending preview publication; earlier live checks above predate the fix. No production release authorized.
+
+
+## Invitation destination and concurrent edits — December 30
+
+Live restricted staging: two tabs loaded Household B record version 2. First save succeeded at version 3. The stale second save showed the conflict warning and retained its draft; the displayed record and D1 retained the first save. Restored the record exactly to version 2 afterward. This checks same-record conflict handling; unrelated concurrent edits remain separate coverage.
+
+A Viewer invitation to the authorized second staging identity created Pending access, with truthful “Invitation email is not configured” and “Email not sent” messages. No provider attempt was recorded. The temporary membership was removed. SMTP login codes do not configure Worker invitations.
+
+Found and fixed a hard-coded production sign-in link in invitation messages. `FCH_INVITE_ORIGIN` now explicitly selects the trusted application origin, with separate production and PR-preview configuration. Invalid/missing origins prevent sending; request headers do not choose the destination. Mock tests check the preview URL in text/HTML, no production link, and no provider calls for invalid configuration. Live delivery remains blocked on a separate staging send-only Resend credential and verified sender. Do not enable mail until the preview includes this fix. No production deployment authorized.

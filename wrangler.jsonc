@@ -18,6 +18,7 @@
     }
   ],
   "vars": {
+    "FCH_INVITE_ORIGIN": "https://family-care-hub.stan-spears.workers.dev",
     "SUPABASE_URL": "https://nclxzueixgrddlemgmie.supabase.co",
     "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_YhNuWBww2xT-0MPDwV_FOQ_tCe-OmJ7"
   },
@@ -31,6 +32,7 @@
       }
     ],
     "vars": {
+      "FCH_INVITE_ORIGIN": "https://fix-standalone-auth-recovery-family-care-hub.stan-spears.workers.dev",
       "SUPABASE_URL": "https://gpnlupnilxamrdsaiaer.supabase.co",
       "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_sNglD34wA_I2FKz50oBfgA_XSQxkzIi"
     }
