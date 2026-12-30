@@ -33,6 +33,8 @@ Store these in the target deployment environment, not in Git, source, a public p
 
 No provider secrets are needed in Family Care Hub code; configure social client secrets within Supabase Auth. The worker uses managed-provider access tokens over HTTPS, HTTP-only secure first-party cookies, PKCE for social login, fresh server-side provider identity validation on household requests, strict same-origin writes in standalone mode, no refresh token storage, limited session duration, and D1 counters in addition to the provider limits. No sign-in tokens or codes are logged. A user signs out by clearing the cookies; the managed access token itself may remain valid until expiry. Production hardening must address session revocation and independent security review.
 
+Mobile dashboard and household requests may also supply the provider access token in the Authorization header. The worker verifies it with the provider and enforces the same invitation and household membership checks as the browser session. An invalid Authorization header is rejected rather than falling back to a cookie.
+
 ## Safe rollout checklist
 
 - Keep the existing hosted pilot working. The current managed Sites auth integration is not the standalone hosting target. Use a separately configured HTTPS Worker deployment with its own D1 binding and no native Site ID; confirm deployment support before connecting provider accounts.
