@@ -74,3 +74,11 @@ All mutation requests use JSON (except the HTML sign-in forms); sessions use coo
 Auth routes: `GET /auth/sign-in`, `POST /auth/start`, `POST /auth/verify`, `GET /auth/complete`, `POST /auth/sign-out`. Google callback is implemented but failing in the reported live test; Microsoft and Apple are not part of the deployed auth flow.
 
 Consult the actual route handlers, validation and [role matrix](ADMIN_GUIDE.md) before making changes. Tests in `scripts/test-households.mjs`, `scripts/test-standalone-auth.mjs` and `scripts/test-care-calendar.mjs` are executed with `npm test`.
+
+## Authentication recovery changes (local, unreleased)
+
+The Worker validates session-cookie structure before SDK initialization; this is input validation only. It still uses Supabase `getUser()` to establish identity and D1 membership to authorize access. It does not trust decoded cookie user metadata or replace the SDK with a custom JWT verifier.
+
+Failed login completion clears session and PKCE cookies, including cookie chunks. Each outgoing cookie name has one final value, so a failed verification does not first emit a usable session cookie. Logout clears local cookies even if the provider is unavailable; this does not guarantee remote token revocation during an outage. Transient provider failures return 503; invalid credentials return 401. Auth form bodies are URL-encoded and limited to 4 KiB as they are read, independently of Content-Length.
+
+The configured Supabase HTTPS origin also supplies the sign-in form CSP origin. The OAuth callback continues to use `/auth/complete` with the SDK's PKCE flow. Failure responses omit external error descriptions. See [recovery verification and remaining gates](AUTH_RECOVERY.md).

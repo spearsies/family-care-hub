@@ -2,6 +2,15 @@
 
 Standalone branch only. Dates reflect engineering work and owner-reported acceptance; this is not an automatic deployment log.
 
+## 2026-12-30 — standalone authentication recovery (local, unreleased)
+
+- Based on standalone e6228d5; preserved separate recovery drafts and historical Sites PRs.
+- Failed OAuth/OTP completion now clears session/PKCE cookies, including chunked and newly issued cookies. Logout clears browser state even when provider calls fail. Invalid session storage is rejected before SDK refresh callbacks; provider verification remains mandatory.
+- Auth forms enforce a 4 KiB streaming limit and reject duplicate fields. Supabase configuration requires an HTTPS origin, and the sign-in CSP derives its provider origin from that configuration.
+- Provider outages return 503 instead of presenting as invalid credentials; callback errors do not reflect provider details. Existing Vary headers are retained.
+- Added real-SDK/mock-provider OAuth/PKCE lifecycle, failure, expiry, cookie, input and Worker-to-household isolation/revocation regression tests to npm test.
+- Live Google sign-in is not claimed fixed. Microsoft/Apple setup, live invitation/role acceptance, auth-volume controls and production monitoring remain outstanding. No schema, dependency, production configuration or deployment changes. See [recovery verification](docs/AUTH_RECOVERY.md).
+
 ## 2026-12-29 — repository governance (documentation only)
 
 - Established root AGENTS.md for coding-agent engineering, privacy/security, testing, change control, deployment approval, documentation, financial planning and ClickUp synchronization. Aligned the development workflow and documentation links. No application, schema, credentials or infrastructure changes.

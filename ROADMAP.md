@@ -32,7 +32,7 @@
 
 - Owner confirmed six-digit email sign-in, household setup, family/caregiver membership, D1 migration 0003 and successful invitation sending.
 - Continue live invite acceptance, role/revocation and two-household isolation tests.
-- Fix Google OAuth callback and then evaluate personal Microsoft/Outlook and Apple account sign-in.
+- Diagnose the live Google OAuth callback failure and then evaluate personal Microsoft/Outlook and Apple account sign-in. December 30 local recovery adds callback/session cleanup and real-SDK mocked lifecycle/household tests; it does not establish live Google acceptance. See [recovery verification](docs/AUTH_RECOVERY.md).
 - Configure custom domain, update invitation URL and redirect allowlists, verify monitoring, backups and recovery.
 - Continue scheduling/reminder improvements and accessible web/mobile testing.
 

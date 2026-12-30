@@ -83,3 +83,15 @@ The household JSON export is convenient but does not include auth users, all aud
 - [Supabase custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp)
 - [Supabase email OTP](https://supabase.com/docs/guides/auth/auth-email-passwordless)
 - [Resend logs](https://resend.com/logs)
+
+## Google callback recovery checks (before any approved release)
+
+The owner screenshot shows the retry page after returning to Family Care Hub, with `error=server_error` in the browser fragment; the detailed code is truncated. URL fragments are not sent in the HTTP request, so the server cannot diagnose that category from the callback request alone. A local real-SDK/mock-provider test exercises `/auth/start` → PKCE cookie → `/auth/complete` → session cookie → verified identity successfully. This cannot validate production Google credentials, Supabase redirect settings, browser cookie delivery, or invitation state.
+
+1. Use an authorized staging identity and the same browser/device for initiation and callback. Restart the flow rather than reusing a callback URL/code. Do not copy callback URLs, cookies, provider tokens or raw logs into tickets.
+2. In Google OAuth web-client settings, the registered redirect is the Supabase project's `/auth/v1/callback`. In Supabase's application redirect allowlist, the permitted destination is the exact application origin plus `/auth/complete`. These are different redirects. Verify settings read-only first; changes require authorization.
+3. If the browser returns to `/` instead of `/auth/complete`, review the application's allowed redirect URL. If it returns to `/auth/complete` but cannot exchange the code, verify the host-scoped PKCE cookie is present, the host has not changed, and the flow was not restarted in another tab.
+4. If exchange succeeds but access is denied, confirm the provider-verified email matches the intended invitation and that an existing stable user ID is not being reassigned. Do not remove/recreate membership or bypass the check to make login pass.
+5. Record only the failure stage, status and approved generic error category. Provider diagnostics must be inspected privately; no unredacted payloads. The Google root cause remains unconfirmed until an authorized live/staging reproduction.
+
+References: [Google setup](https://supabase.com/docs/guides/auth/social-sign-in/auth-google), [PKCE flow](https://supabase.com/docs/guides/auth/sessions/pkce-flow), [redirect allowlist](https://supabase.com/docs/guides/auth/redirect-urls). Microsoft/Apple remain separate provider-configuration and acceptance work. No live settings changed by this recovery.
