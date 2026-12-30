@@ -2,6 +2,8 @@
 
 Keep GitHub source, documentation, changelog and the [ClickUp Family Care Hub project](https://app.clickup.com/9011834252/v/l/li/1700340000003999) aligned. This is the agreed process for development on the independent Cloudflare application.
 
+Read [AGENTS.md](AGENTS.md) for repository-wide coding-agent instructions; this workflow expands on those requirements.
+
 ## 1. Plan
 
 - Record requested features, bugs, acceptance criteria and dependencies in ClickUp. Check for an existing task to avoid duplication.
@@ -10,7 +12,7 @@ Keep GitHub source, documentation, changelog and the [ClickUp Family Care Hub pr
 
 ## 2. Implement and document
 
-- Work from the current `cloudflare-standalone` branch; do not deploy or merge `main` into the independent Worker. Use a separate feature branch for significant changes when appropriate.
+- Work from the current `cloudflare-standalone` branch; do not deploy or merge `main` into the independent Worker. Use a separate feature/fix/docs branch and pull request by default. A merge or push to the production-tracked branch can trigger Cloudflare deployment; obtain explicit owner approval before merging or releasing.
 - Update code and migration files together. Use least privilege and protect household isolation.
 - Update the relevant [documentation guides](docs/README.md): user/admin guides for changed behavior; technical/deployment and operations guides for architecture or configuration; acceptance checklist for new risks or test cases.
 - Add a dated entry to [CHANGELOG.md](CHANGELOG.md); update the [roadmap](ROADMAP.md) if scope or status changes.
@@ -26,7 +28,7 @@ npm test
 npm run build
 ```
 
-Review the diff, document remaining limitations, and record the commit/PR and test evidence. Check migration order and backup/rollback implications before production changes. Follow the [operations runbook](docs/OPERATIONS.md). Never assume a pushed commit, successful local test or build means production is deployed. Verify the live version and the authorized end-to-end flow separately.
+Review the diff, document remaining limitations, and record the commit/PR and test evidence. Check migration order and backup/rollback implications before production changes. Obtain separate approval for production migrations or destructive actions. Follow the [operations runbook](docs/OPERATIONS.md). Never assume a pushed commit, successful local test or build means production is deployed. Verify the live version and the authorized end-to-end flow separately.
 
 ## 4. Synchronize ClickUp
 
