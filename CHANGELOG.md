@@ -2,6 +2,12 @@
 
 Standalone branch only. Dates reflect engineering work and owner-reported acceptance; this is not an automatic deployment log.
 
+## 2026-12-30 — restricted PR #10 staging (not production)
+
+- Recorded isolated Preview D1 and Supabase bindings, matching the approved Access-protected preview host. Production provider/database bindings remain unchanged.
+- Updated Wrangler to 4.177.0 for Worker Previews and regenerated its dependency lock. Build, tests, typecheck and lint passed.
+- Provider provisioning/configuration and browser acceptance remain pending. Dependency audit findings remain open. See [staging checkpoint](docs/AUTH_RECOVERY.md#restricted-pr-10-staging).
+
 ## 2026-12-30 — standalone authentication recovery (local, unreleased)
 
 - Based on standalone e6228d5; preserved separate recovery drafts and historical Sites PRs.

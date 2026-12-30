@@ -31,3 +31,20 @@ Branch: `fix/standalone-auth-recovery`, based on `cloudflare-standalone` commit 
 - Microsoft/Apple provider configuration, real invitation and role/revocation acceptance, session/replay acceptance, auth-volume limits and monitoring remain open.
 - No schema change or remote migration is included. No production provider settings changed.
 - Owner approved publishing this branch and opening a draft PR against `cloudflare-standalone`, including automatic Cloudflare preview deployment. Merge and production deployment still require separate explicit approval. Preview success does not establish live authentication acceptance.
+
+
+## Restricted PR #10 staging
+
+Owner approved preview access and isolated staging only; production deployment and merge remain prohibited.
+
+- Stable preview: https://fix-standalone-auth-recovery-family-care-hub.stan-spears.workers.dev/
+- Cloudflare Access: existing account-member policy, Previews only, 24-hour session. Branch and deployment URLs redirect unauthenticated requests to Access; production root retains its normal auth redirect.
+- Preview DB: `family-care-hub-pr10-staging`, separate from production; migrations 0000–0003 applied.
+- Preview Auth: separate Supabase project `gpnlupnilxamrdsaiaer` (Family Care Hub PR10 Staging). Only its public URL/publishable key are in `previews.vars`. No production identities or privileged keys copied.
+- Wrangler pinned to 4.177.0 for Worker Previews. Top-level production database/provider values remain unchanged; `preview_urls` matches the approved enabled preview host. The build preserves the `previews` block.
+- Owner bootstrap must be set only for this Preview using runtime secret `FCH_OWNER_EMAIL`. Do not commit personal tester addresses.
+- Invitation mail stays disabled: no staging Resend credentials configured. Existing invitation destination still points to production; fix and test it before enabling staging invitation mail.
+
+At this checkpoint the Supabase project is still provisioning (Coming up); auth controls are disabled. Pending setup: exact stable preview Site URL and `/auth/complete` redirect allowlist; six-digit email OTP and code email template; staging owner; dedicated Google OAuth configuration; controlled mail and real browser acceptance. No successful live application sign-in is claimed.
+
+Local build, npm tests, TypeScript and lint passed after the Wrangler change. npm audit reports 16 findings (including critical React Server Components and Vite advisories); these are unresolved dependency review/release gates, not evidence of exploitation. Do not run blanket audit fix or deploy to production.
