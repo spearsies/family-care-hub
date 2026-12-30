@@ -7,5 +7,6 @@ declare namespace Cloudflare {
     FCH_OWNER_EMAIL?: string;
     RESEND_API_KEY?: string;
     FCH_INVITE_FROM?: string;
+    FCH_INVITE_ORIGIN?: string;
   }
 }

@@ -2,6 +2,32 @@
 
 Standalone branch only. Dates reflect engineering work and owner-reported acceptance; this is not an automatic deployment log.
 
+## 2026-12-30 — environment-specific invitation links (PR #10, not production)
+
+- Replace hard-coded production invitation links with validated runtime `FCH_INVITE_ORIGIN`; configure separate preview and production origins and fail closed on missing/invalid values.
+- Add mocked email regression coverage. Live staging same-record conflict handling passed; invitation sending correctly reported missing configuration. Fixtures restored; live delivery awaits dedicated staging credentials.
+
+## 2026-12-30 — cross-tab household state clearing (PR #10, not production)
+
+- Unmount loaded records, member lists and drafts after session-marker changes, denied API access, and page restoration. Discard late API results after identity changes.
+- Preserve HttpOnly credentials and server-side household authorization; use a non-secret random marker only for display invalidation.
+- Added regression coverage; staging verification pending the preview update. See [verification record](docs/AUTH_RECOVERY.md#cross-tab-household-state-recovery--december-30).
+
+## 2026-12-30 — restricted PR #10 staging (not production)
+
+- Recorded isolated Preview D1 and Supabase bindings, matching the approved Access-protected preview host. Production provider/database bindings remain unchanged.
+- Updated Wrangler to 4.177.0 for Worker Previews and regenerated its dependency lock. Build, tests, typecheck and lint passed.
+- Provider provisioning/configuration and browser acceptance remain pending. Dependency audit findings remain open. See [staging checkpoint](docs/AUTH_RECOVERY.md#restricted-pr-10-staging).
+
+## 2026-12-30 — standalone authentication recovery (local, unreleased)
+
+- Based on standalone e6228d5; preserved separate recovery drafts and historical Sites PRs.
+- Failed OAuth/OTP completion now clears session/PKCE cookies, including chunked and newly issued cookies. Logout clears browser state even when provider calls fail. Invalid session storage is rejected before SDK refresh callbacks; provider verification remains mandatory.
+- Auth forms enforce a 4 KiB streaming limit and reject duplicate fields. Supabase configuration requires an HTTPS origin, and the sign-in CSP derives its provider origin from that configuration.
+- Provider outages return 503 instead of presenting as invalid credentials; callback errors do not reflect provider details. Existing Vary headers are retained.
+- Added real-SDK/mock-provider OAuth/PKCE lifecycle, failure, expiry, cookie, input and Worker-to-household isolation/revocation regression tests to npm test.
+- Live Google sign-in is not claimed fixed. Microsoft/Apple setup, live invitation/role acceptance, auth-volume controls and production monitoring remain outstanding. No schema, dependency, production configuration or deployment changes. See [recovery verification](docs/AUTH_RECOVERY.md).
+
 ## 2026-12-29 — repository governance (documentation only)
 
 - Established root AGENTS.md for coding-agent engineering, privacy/security, testing, change control, deployment approval, documentation, financial planning and ClickUp synchronization. Aligned the development workflow and documentation links. No application, schema, credentials or infrastructure changes.

@@ -159,7 +159,7 @@ console.log("Household migration, isolation, role, conflict, validation and expo
   migrate(db, migrations, 0, 3);
   const owner = user("invite-owner", "owner@example.com");
   const H = (await json(await createHousehold(req(owner,"POST",{name:"Private test household"}),db))).body.household.id;
-  const cfg = { RESEND_API_KEY:"mock-only", FCH_INVITE_FROM:"noreply@example.com" };
+  const cfg = { RESEND_API_KEY:"mock-only", FCH_INVITE_FROM:"noreply@example.com", FCH_INVITE_ORIGIN:"https://staging.example.test" };
   const old = await json(await addMember(req(owner,"POST",{email:"old@example.com",role:"viewer"}),db,H,cfg));
   assert.match(old.body.notice,/migration/);
   migrate(db,migrations,3);
@@ -171,11 +171,21 @@ console.log("Household migration, isolation, role, conflict, validation and expo
     assert.equal(new Headers(init.headers).get("authorization"),"Bearer mock-only");
     const body=JSON.parse(init.body);
     assert.ok(body.to.length===1 && body.to[0].endsWith("@example.com"));
-    assert.match(body.html,/family-care-hub\.stan-spears\.workers\.dev\/auth\/sign-in/);
+    assert.ok(body.html.includes("https://staging.example.test/auth/sign-in"));
+    assert.ok(body.text.includes("https://staging.example.test/auth/sign-in"));
+    assert.ok(!JSON.stringify(body).includes("family-care-hub.stan-spears.workers.dev"));
     assert.ok(!JSON.stringify(body).includes("Private test household"));
     return providerOk ? Response.json({id:"mock-message-id"}) : Response.json({message:"failure"},{status:500});
   };
   try {
+    const { sendInviteMail, mailConfigured } = await import("../lib/care/invite-mail.ts");
+    for (const origin of [undefined, "", "http://staging.example.test", "https://user:secret@staging.example.test", "https://staging.example.test/path", "https://staging.example.test/?next=evil", "https://staging.example.test/#fragment", "invalid", 'https://foo"bar.test', "https://foo'bar.test", "https://stage.example.test/\\evil", "https://stage.example.test/\n"]) {
+      const invalid = { ...cfg, FCH_INVITE_ORIGIN: origin };
+      assert.equal(mailConfigured(invalid), false);
+      assert.equal(await sendInviteMail(invalid, "new@example.com"), false);
+    }
+    assert.equal(calls, 0, "invalid destinations never contact the provider");
+    assert.equal(mailConfigured({ ...cfg, FCH_INVITE_ORIGIN: cfg.FCH_INVITE_ORIGIN + "/" }), true);
     const invite=await json(await addMember(req(owner,"POST",{email:"new@example.com",role:"caregiver"}),db,H,cfg));
     assert.equal(invite.body.members.find(m=>m.email==="new@example.com").inviteStatus,"accepted");
     assert.equal(calls,1);

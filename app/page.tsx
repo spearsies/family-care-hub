@@ -6,6 +6,7 @@ import ScheduleCalendar from "./schedule-calendar";
 import { shiftValidation, nextOccurrence } from "./care-calendar";
 import { done, attention } from "./care-status";
 import FamilyAccess from "./family-access";
+import SessionBoundary from "./session-boundary";
 import * as api from "./care-client";
 import { ApiError, type Household, type Role } from "./care-client";
 
@@ -25,7 +26,8 @@ type Data=api.Data;
 const HOUSEHOLD_KEY="care-household";
 type Editing={section:Section,row:Entry,isNew:boolean};
 function Badge({status}:{status?:string}) {return status?<span className={"badge "+tone(status)}>{status}</span>:null;}
-export default function CareHub(){
+export default function CareHub(){return <SessionBoundary><HouseholdWorkspace/></SessionBoundary>;}
+function HouseholdWorkspace(){
  const [data,setData]=useState<Data>({});
  const [versions,setVersions]=useState<Record<string,number>>({});
  const [households,setHouseholds]=useState<Household[]|null>(null);
