@@ -195,8 +195,10 @@ export async function standaloneRequest(request: Request, env: AuthEnv, nativeSi
       return new Response(JSON.stringify({ok:true}),{headers:responseHeaders});
     }
     if (path.startsWith("/api/auth/")) return respond({error:"Not found."},404);
-    if (!path.startsWith("/api/households")) return new Request(request,{headers});
-    const token = readCookie(request,ACCESS);
+    if (!path.startsWith("/api/households") && path !== "/api/mobile/dashboard" && !path.startsWith("/api/mobile/dashboard/")) return new Request(request,{headers});
+    const authorization = request.headers.get("authorization");
+    const parts = authorization?.split(" ") ?? [];
+    const token = authorization === null ? readCookie(request,ACCESS) : parts.length === 2 && parts[0].toLowerCase() === "bearer" ? parts[1] : "";
     const user = token ? await verifyUser(c,token,fetcher) : null;
     const id = user ? await resolveCareIdentity(db,user) : null;
     if (!id) return respond({error:"Sign in with your invited account to continue."},401);
