@@ -2,7 +2,7 @@
 
 A private, invitation-only workspace for families coordinating care. This is the **independently hosted early family pilot**, not a commercially approved or medically certified service.
 
-[Open the application](https://family-care-hub.stan-spears.workers.dev) · [Documentation](docs/README.md) · [Roadmap](ROADMAP.md) · [Release history](CHANGELOG.md) · [Development workflow](CONTRIBUTING.md)
+[Open the application](https://family-care-hub.stan-spears.workers.dev) · [Documentation](docs/README.md) · [Roadmap](ROADMAP.md) · [Release history](CHANGELOG.md) · [Development workflow](CONTRIBUTING.md) · [Agent instructions](AGENTS.md)
 
 ## What it does
 
