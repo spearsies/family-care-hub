@@ -149,19 +149,18 @@ export async function standaloneRequest(request: Request, env: AuthEnv, nativeSi
     if (path === "/api/auth/callback" && request.method === "GET") {
       const verifier = readCookie(request, PKCE);
       const code = url.searchParams.get("code");
+      // A failed or unsolicited callback never signs an existing user out: it
+      // clears only the login attempt's PKCE cookie.
       const cookies = [clear(PKCE)];
-      const failedCookies = [clear(PKCE),clear(ACCESS)];
-      // An unsolicited or malformed callback must not sign an existing user out:
-      // clear only the login attempt's PKCE cookie.
       if (!/^[\w-]{43}$/.test(verifier) || !code || code.length > 512 || url.searchParams.has("error")) return redirect("/?auth=failed",cookies);
       // Limit per client before the provider exchange, so one caller can't use up
       // everyone's sign-in attempts.
       const client = request.headers.get("cf-connecting-ip") || "unknown";
-      if (!await rateLimit(db,"callback:"+client,20,300)) return redirect("/?auth=failed",cookies);
+      if (!await rateLimit(db,"callback:"+client,20,300) || !await rateLimit(db,"callback:all",1000,300)) return redirect("/?auth=failed",cookies);
       const result = await providerCall(c,"/token?grant_type=pkce",{auth_code:code,code_verifier:verifier},undefined,fetcher);
-      if (!result.ok) return redirect("/?auth=failed",failedCookies);
+      if (!result.ok) return redirect("/?auth=failed",cookies);
       const loggedIn = await finishLogin(db,c,await result.json() as Record<string, unknown>,fetcher);
-      if (!loggedIn) return redirect("/?auth=invite",failedCookies);
+      if (!loggedIn) return redirect("/?auth=invite",cookies);
       return redirect("/",[...cookies,loggedIn]);
     }
     if (path === "/api/auth/email/start" && request.method === "POST") {
@@ -212,7 +211,7 @@ export async function standaloneRequest(request: Request, env: AuthEnv, nativeSi
     return new Request(request,{headers});
   } catch {
     // No email, authentication token, code, provider response, or care data in logs.
-    if (path === "/api/auth/callback") return redirect("/?auth=failed",[clear(PKCE),clear(ACCESS)]);
+    if (path === "/api/auth/callback") return redirect("/?auth=failed",[clear(PKCE)]);
     return respond({error:"Sign-in is temporarily unavailable. Please try again."},503);
   }
 }

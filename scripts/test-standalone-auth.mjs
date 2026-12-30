@@ -67,7 +67,7 @@ assert.equal((await adapter(request("/api/auth/callback?code=fake"))).headers.ge
 {
  const forged=await adapter(request("/api/auth/callback?error=denied","GET",undefined,{cookie:"__Host-fch_access="+userToken}));
  assert.equal(forged.headers.get("Location"),"/?auth=failed");
- assert.ok(!(forged.headers.get("Set-Cookie")||"").includes("__Host-fch_access=;"),"existing session cookie is kept");
+ assert.ok(!(forged.headers.get("Set-Cookie")||"").includes("__Host-fch_access"),"existing session cookie is not touched");
 }
 // One client's failed callbacks can't use up everyone's sign-in attempts.
 {
