@@ -6,7 +6,7 @@ const MAX_OWNED = 3;
 const MAX_NAME = 80;
 
 export async function listHouseholds(request: Request, db: D1Database): Promise<Response> {
-  const who = await identify(request, db);
+  const who = identify(request);
   if (!who) return signInRequired();
   await bindInvites(db, who);
   const { results } = await db
@@ -18,7 +18,7 @@ export async function listHouseholds(request: Request, db: D1Database): Promise<
 
 export async function createHousehold(request: Request, db: D1Database): Promise<Response> {
   if (!sameOrigin(request)) return forbidden("Invalid request.");
-  const who = await identify(request, db);
+  const who = identify(request);
   if (!who) return signInRequired();
   if (!who.email) return badRequest("Your sign-in didn't include an email address.");
   const body = await readBody(request);
@@ -36,8 +36,9 @@ export async function createHousehold(request: Request, db: D1Database): Promise
   return respond({ household: { id, name, role: "owner" } }, 201);
 }
 
+// Everything the household holds, as one JSON file, for its owner or an admin.
 export async function exportHousehold(request: Request, db: D1Database, householdId: string): Promise<Response> {
-  const who = await identify(request, db);
+  const who = identify(request);
   if (!who) return signInRequired();
   const m = await requireMember(db, who, householdId, "export");
   if (m instanceof Response) return m;
@@ -51,26 +52,29 @@ export async function exportHousehold(request: Request, db: D1Database, househol
     members: members.results,
     entries: entries.results.map(e => ({ ...e, data: JSON.parse(e.data) as unknown })),
   };
-  return respond(body, 200, { "Content-Disposition": `attachment; filename=\"family-care-export-${new Date().toISOString().slice(0, 10)}.json\"` });
+  return respond(body, 200, { "Content-Disposition": `attachment; filename="family-care-export-${new Date().toISOString().slice(0, 10)}.json"` });
 }
 
+// Permanently delete a household and everything in it. Owner only, and the owner
+// must type the household's name. For the migrated pilot household this also
+// clears the old single-record backup tables, so nothing of it is left behind.
 export async function deleteHousehold(request: Request, db: D1Database, householdId: string): Promise<Response> {
   if (!sameOrigin(request)) return forbidden("Invalid request.");
-  const who = await identify(request, db);
+  const who = identify(request);
   if (!who) return signInRequired();
   const m = await requireMember(db, who, householdId, "manageHousehold");
   if (m instanceof Response) return m;
   const body = await readBody(request);
   const household = await db.prepare("SELECT name FROM households WHERE id=?").bind(householdId).first<{ name: string }>();
   if (!household) return respond({ error: "Not found." }, 404);
-  if (typeof body?.confirmName !== \"string\" || body.confirmName.trim() !== household.name) return badRequest(\"Type the household's name exactly to confirm.\");
+  if (typeof body?.confirmName !== "string" || body.confirmName.trim() !== household.name) return badRequest("Type the household's name exactly to confirm.");
   const statements = [
-    db.prepare(\"DELETE FROM care_entries WHERE household_id=?\").bind(householdId),
-    db.prepare(\"DELETE FROM audit_log WHERE household_id=?\").bind(householdId),
-    db.prepare(\"DELETE FROM household_members WHERE household_id=?\").bind(householdId),
-    db.prepare(\"DELETE FROM households WHERE id=?\").bind(householdId),
+    db.prepare("DELETE FROM care_entries WHERE household_id=?").bind(householdId),
+    db.prepare("DELETE FROM audit_log WHERE household_id=?").bind(householdId),
+    db.prepare("DELETE FROM household_members WHERE household_id=?").bind(householdId),
+    db.prepare("DELETE FROM households WHERE id=?").bind(householdId),
   ];
-  if (householdId === \"pilot\") statements.push(db.prepare(\"DELETE FROM care_state\"), db.prepare(\"DELETE FROM care_members\"));
+  if (householdId === "pilot") statements.push(db.prepare("DELETE FROM care_state"), db.prepare("DELETE FROM care_members"));
   await db.batch(statements);
   return respond({ deleted: true });
 }

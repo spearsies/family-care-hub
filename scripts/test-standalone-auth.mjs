@@ -69,10 +69,22 @@ assert.ok(authReq instanceof Request);
 assert.equal(authReq.headers.get("oai-authenticated-user-id"),"legacy-owner");
 assert.deepEqual((await json(await listHouseholds(authReq,db))).body.households.map(h=>h.role),["owner"]);
 assert.equal((await listEntries(authReq,db,"other")).status,404);
+const mobilePath="/api/mobile/dashboard/pilot";
+const mobileHeaders={authorization:["Bearer",userToken].join(" "),...spoof};
+const mobileReq=await adapter(request(mobilePath,"GET",undefined,mobileHeaders));
+assert.ok(mobileReq instanceof Request);
+assert.equal(mobileReq.headers.get("oai-authenticated-user-id"),"legacy-owner");
+assert.equal((await adapter(request(mobilePath,"GET",undefined,spoof))).status,401);
+assert.equal((await adapter(request(mobilePath,"GET",undefined,{...session,authorization:"invalid"}))).status,401);
+assert.equal((await adapter(request(mobilePath,"GET",undefined,{authorization:["Bearer","malformed"].join(" ")}))).status,401);
+const rejectedProvider=async()=>new Response(null,{status:401});
+assert.equal((await standaloneRequest(request(mobilePath,"GET",undefined,mobileHeaders),env,false,rejectedProvider)).status,401);
+assert.equal((await adapter(request(mobilePath,"GET",undefined,session))).headers.get("oai-authenticated-user-id"),"legacy-owner");
 // Provider-verified nonmember, unconfirmed email, provider-ID rebinding and
 // changed mailbox do not grant access.
 current={...current,email:"stranger@example.test"};
 assert.equal((await adapter(request("/api/households","GET",undefined,session))).status,401);
+assert.equal((await adapter(request(mobilePath,"GET",undefined,mobileHeaders))).status,401);
 current={id:subject,email:owner.email,email_confirmed_at:null};
 assert.equal((await adapter(request("/api/households","GET",undefined,session))).status,401);
 assert.equal(await resolveCareIdentity(db,{subject:secondSubject,email:owner.email}),null);
@@ -82,6 +94,7 @@ assert.equal(caregiver.headers.get("oai-authenticated-user-id"),"fch:"+secondSub
 assert.deepEqual((await json(await listHouseholds(caregiver,db))).body.households.map(h=>h.role),["caregiver"]);
 db.raw.prepare("DELETE FROM household_members WHERE email='care@example.test'").run();
 assert.equal((await adapter(request("/api/households","GET",undefined,session))).status,401);
+assert.equal((await adapter(request(mobilePath,"GET",undefined,mobileHeaders))).status,401);
 current={id:subject,email:owner.email,email_confirmed_at:"2026-12-28T00:00:00Z"};
 calls=[];
 assert.equal((await adapter(request("/api/auth/email/start","POST",{email:"stranger@example.test"}))).status,200);

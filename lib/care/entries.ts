@@ -1,6 +1,9 @@
 import { audit, identify, requireMember, signInRequired } from "./auth";
 import { badRequest, notFound, readBody, respond, sameOrigin, forbidden } from "./http";
 import { isSection, validateEntry } from "./validate";
+import { careToday, occurrence } from "../../app/care-calendar";
+import { attention, done } from "../../app/care-status";
+import { sectionById } from "../../app/data";
 
 const MAX_ENTRIES = 5000;
 type Row = { id: string; section: string; data: string; version: number; updated_at: string; updated_by: string | null };
@@ -22,6 +25,26 @@ export async function listEntries(request: Request, db: D1Database, householdId:
   if (m instanceof Response) return m;
   const { results } = await db.prepare(`SELECT ${COLUMNS} FROM care_entries WHERE household_id=? ORDER BY section, id`).bind(householdId).all<Row>();
   return respond({ entries: results.map(view), role: m.role });
+}
+
+export async function dashboard(request: Request, db: D1Database, householdId: string): Promise<Response> {
+  const response = await listEntries(request, db, householdId);
+  if (!response.ok) return response;
+  const { entries, role } = await response.json() as { entries: EntryView[]; role: string };
+  const household = await db.prepare("SELECT id,name FROM households WHERE id=?").bind(householdId).first<{ id: string; name: string }>();
+  if (!household) return notFound();
+  const today = careToday();
+  const tasks = sectionById("tasks")!;
+  return respond({
+    household,
+    user: { userId: identify(request)!.userId, role },
+    today: {
+      shifts: entries.filter(e => e.section === "schedules" && occurrence({ ...e.data, id: e.id }, today)),
+      urgentTasks: entries.filter(e => e.section === "tasks" && attention(tasks, { ...e.data, id: e.id }, today)),
+      appointments: entries.filter(e => e.section === "appointments" && e.data.date === today && !done(e.data.status)),
+    },
+    alerts: [],
+  });
 }
 
 export async function createEntry(request: Request, db: D1Database, householdId: string): Promise<Response> {

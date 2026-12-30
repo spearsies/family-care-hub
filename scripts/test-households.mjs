@@ -2,7 +2,8 @@
 import assert from "node:assert/strict";
 import { createD1, migrate } from "./d1-shim.mjs";
 const { listHouseholds, createHousehold, exportHousehold, deleteHousehold } = await import("../lib/care/households.ts");
-const { listEntries, createEntry, updateEntry, deleteEntry } = await import("../lib/care/entries.ts");
+const { listEntries, createEntry, updateEntry, deleteEntry, dashboard } = await import("../lib/care/entries.ts");
+const { careToday, shiftDay } = await import("../app/care-calendar.ts");
 const { listMembers, addMember, changeRole, removeMember } = await import("../lib/care/members.ts");
 const { setPilotOwner } = await import("../lib/care/pilot-owner.ts");
 const migrations = new URL("../drizzle/", import.meta.url);
@@ -62,6 +63,24 @@ assert.equal((await createHousehold(req(null, "POST", { name: "A" }), db)).statu
 const A = (await json(await createHousehold(req(alice, "POST", { name: "Alice family" }), db))).body.household.id;
 const B = (await json(await createHousehold(req(bob, "POST", { name: "Bob family" }), db))).body.household.id;
 assert.notEqual(A, B);
+const today = careToday();
+const insert = (household, id, section, data) => db.raw.prepare("INSERT INTO care_entries (household_id,id,section,data,created_at,updated_at) VALUES (?,?,?,?,?,?)")
+  .run(household,id,section,JSON.stringify(data),today,today);
+insert(A,"dash-shift","schedules",{title:"Daily",date:shiftDay(today,-1),start:"08:00",end:"12:00",cadence:"Daily",status:"Confirmed"});
+insert(A,"dash-task","tasks",{title:"Due",date:today,status:"Open"});
+insert(A,"dash-done","tasks",{title:"Done",date:today,status:"Done"});
+insert(A,"dash-appointment","appointments",{title:"Today",date:today,status:"Scheduled"});
+insert(B,"dash-other","tasks",{title:"Private",date:today,status:"Open"});
+assert.equal((await dashboard(req(null),db,A)).status,401);
+assert.equal((await dashboard(req(bob),db,A)).status,404);
+const dash = await json(await dashboard(req(alice),db,A));
+assert.equal(dash.status,200);
+assert.deepEqual(dash.body.household,{id:A,name:"Alice family"});
+assert.deepEqual(dash.body.user,{userId:"u-alice",role:"owner"});
+assert.deepEqual(dash.body.today.shifts.map(e=>e.id),["dash-shift"]);
+assert.deepEqual(dash.body.today.urgentTasks.map(e=>e.id),["dash-task"]);
+assert.deepEqual(dash.body.today.appointments.map(e=>e.id),["dash-appointment"]);
+db.raw.prepare("DELETE FROM care_entries WHERE id LIKE 'dash-%'").run();
 const shift = { title: "Morning cover", date: "2027-01-04", start: "08:00", end: "12:00", cadence: "Weekly", status: "Confirmed", notes: "private" };
 const made = await json(await createEntry(req(alice, "POST", { section: "schedules", data: { ...shift, extra: "dropped" } }), db, A));
 assert.equal(made.status, 201);
