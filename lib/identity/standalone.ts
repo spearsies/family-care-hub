@@ -151,8 +151,13 @@ export async function standaloneRequest(request: Request, env: AuthEnv, nativeSi
       const code = url.searchParams.get("code");
       const cookies = [clear(PKCE)];
       const failedCookies = [clear(PKCE),clear(ACCESS)];
-      if (!/^[\w-]{43}$/.test(verifier) || !code || code.length > 512 || url.searchParams.has("error")) return redirect("/?auth=failed",failedCookies);
-      if (!await rateLimit(db,"callback:global",100,300)) return redirect("/?auth=failed",failedCookies);
+      // An unsolicited or malformed callback must not sign an existing user out:
+      // clear only the login attempt's PKCE cookie.
+      if (!/^[\w-]{43}$/.test(verifier) || !code || code.length > 512 || url.searchParams.has("error")) return redirect("/?auth=failed",cookies);
+      // Limit per client before the provider exchange, so one caller can't use up
+      // everyone's sign-in attempts.
+      const client = request.headers.get("cf-connecting-ip") || "unknown";
+      if (!await rateLimit(db,"callback:"+client,20,300)) return redirect("/?auth=failed",cookies);
       const result = await providerCall(c,"/token?grant_type=pkce",{auth_code:code,code_verifier:verifier},undefined,fetcher);
       if (!result.ok) return redirect("/?auth=failed",failedCookies);
       const loggedIn = await finishLogin(db,c,await result.json() as Record<string, unknown>,fetcher);
