@@ -63,6 +63,21 @@ for (const provider of ["google","azure","apple"]) {
  assert.ok(exchange.code_verifier.length===43);
 }
 assert.equal((await adapter(request("/api/auth/callback?code=fake"))).headers.get("Location"),"/?auth=failed");
+// An unsolicited callback (for example a link from another site) must not sign the user out.
+{
+ const forged=await adapter(request("/api/auth/callback?error=denied","GET",undefined,{cookie:"__Host-fch_access="+userToken}));
+ assert.equal(forged.headers.get("Location"),"/?auth=failed");
+ assert.ok(!(forged.headers.get("Set-Cookie")||"").includes("__Host-fch_access"),"existing session cookie is not touched");
+}
+// One client's failed callbacks can't use up everyone's sign-in attempts.
+{
+ const junk="__Host-fch_pkce="+"a".repeat(43);
+ for (let i=0;i<25;i++) await adapter(request("/api/auth/callback?code=bad"+i,"GET",undefined,{cookie:junk,"cf-connecting-ip":"203.0.113.9"}));
+ assert.equal((await adapter(request("/api/auth/callback?code=bad","GET",undefined,{cookie:junk,"cf-connecting-ip":"203.0.113.9"}))).headers.get("Location"),"/?auth=failed");
+ const start=await adapter(request("/api/auth/social","POST",{provider:"google"}));
+ const fresh=start.headers.get("Set-Cookie").split(";")[0];
+ assert.equal((await adapter(request("/api/auth/callback?code=fake","GET",undefined,{cookie:fresh,"cf-connecting-ip":"198.51.100.7"}))).headers.get("Location"),"/","another client still signs in");
+}
 const session={"cookie":"__Host-fch_access="+userToken};
 const authReq=await adapter(request("/api/households","GET",undefined,{...session,...spoof}));
 assert.ok(authReq instanceof Request);
