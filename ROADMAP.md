@@ -13,6 +13,10 @@
 - Build opt-in Google Calendar OAuth with least-privilege scopes, encrypted tokens, disconnect/revoke, duplicate protection, external event IDs, conflict handling, and sync status. Apple Calendar: either support authorized iOS EventKit integration in the mobile client or Google calendar account syncing on Apple devices; evaluate a revocable read-only feed only with appropriate access controls. Do not distribute public care calendar URLs.
 - Web accessible, responsive, deployable independently; privacy policy and security review before launch.
 
+### Next integration priority — Google Calendar (December 31, 2026)
+
+Prioritize the [Google Calendar live connection](https://app.clickup.com/t/1gaed0v9p31): separate OAuth, dedicated private secondary calendar, encrypted tokens, one-way caregiver shift publication, redacted event payloads and staging tests. Owner confirms their AiMOR device can create a separate profile with Google events for Family Care Hub; verify the actual private app-created calendar, event lifecycle and privacy on the device before marking the downstream [AiMOR integration](https://app.clickup.com/t/1gaed0va0px) accepted. No change to existing security or production release gates. [Design](docs/future/GOOGLE_CALENDAR_AIMOR.md).
+
 ## 3. Mobile clients
 - Shared typed API and data model; native or cross-platform iOS and Android app.
 - Calendar permissions, reminders, offline cache limited to necessary data, secure local storage, accessible interface.

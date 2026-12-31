@@ -2,6 +2,10 @@
 
 Standalone branch only. Dates reflect engineering work and owner-reported acceptance; this is not an automatic deployment log.
 
+## 2026-12-31 — Google Calendar integration prioritization (planning only)
+
+- Recorded owner-reported ability to create a separate AiMOR profile with Google events for Family Care Hub. Prioritized Google Calendar live sync ahead of other planned integrations, with private secondary calendar and fictional-data device acceptance still pending. No implementation, configuration, calendar writes or deployment.
+
 ## 2026-12-31 — calendar integration research (planning only)
 
 - Added AiMOR smart display roadmap/backlog and Google Calendar REST/OAuth one-way sync design: dedicated app-created private calendar, token security, outbox/idempotence, event privacy, test gates and quota research. No implementation, provider configuration, calendar writes, or deployment.
