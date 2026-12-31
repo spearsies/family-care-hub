@@ -15,6 +15,12 @@ flowchart LR
  G --> M[AiMOR via its Google account connection]
 ```
 
+## Priority and owner-reported device evidence (December 31, 2026)
+
+Google Calendar is the next integration implementation priority. The owner reports that their AiMOR calendar supports a separate profile with Google events for Family Care Hub. This supports the planned authenticated Google bridge and reduces display compatibility uncertainty; it does **not** establish that the app-created private secondary calendar is selected or that create/update/cancel, privacy, latency, disconnection, and recurrence work end-to-end. Record actual device/app version and verify using fictional events in a dedicated test account/calendar. Preserve the separate profile and do not expose other personal calendars or use public links.
+
+First delivery target: staging-only Google OAuth connection and one-way caregiver shift publication, followed by AiMOR display acceptance; retain current manual export. Prioritize the connector ahead of other planned integrations without weakening existing release/security gates. Obtain explicit owner approval for Google Cloud configuration, provider authorization/actual external writes and any production release. No code or live state changed by this prioritization.
+
 ## 1. Existing implementation and gaps
 - `app/care-calendar.ts`: shift validation, daily/weekly occurrence expansion, recurring end dates, overnight shifts, hard-coded America/Phoenix zone, overlap detection, private generic title by default, manual `googleCalendarUrl()` and `calendarFile()`. `scripts/test-care-calendar.mjs` has timezone, recurrence, privacy and escaping coverage. Neither export is live synchronization.
 - `worker/standalone-auth.ts` and Supabase handle Family Care Hub authentication. Google sign-in callback is a separate feature (reported unresolved in prior acceptance docs). A calendar grant must be acquired after a verified Family Care Hub session; email-code users can connect a Google account without changing their login identity or linking accounts. Do not reuse sign-in tokens or request calendar scope as a login requirement.
