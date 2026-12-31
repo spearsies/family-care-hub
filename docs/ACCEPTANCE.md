@@ -46,3 +46,36 @@ The [earlier security review](SECURITY_REVIEW.md) reflects main/Sites and should
 - [ ] Conduct independent security testing before paying customers or unrelated households.
 
 Do not mark the release as commercially ready until the applicable gates are met. Maintain the ClickUp project status separately from source code; keep the [roadmap](../ROADMAP.md) and [changelog](../CHANGELOG.md) in sync.
+
+## Google Calendar foundation — local mock evidence (2026-12-31)
+
+- [x] Isolated connector and existing calendar regression tests: fictional shifts, recurring/overnight time mapping, generic payload, stable scoped IDs, plan reconciliation and cross-scope rejection, OAuth state/PKCE binding and token cryptography, fake REST responses and sanitized failure handling.
+- [x] Targeted strict TypeScript and ESLint checks for connector/test files.
+- [ ] Full repository CI/build on a current verified checkout (not executed in the isolated harness).
+- [ ] Persistent one-time OAuth state with current owner checks, D1 mappings/outbox/leases, refresh and revoke, authenticated routes and UI, full-stack negative tests.
+- [ ] Approved staging Google account configuration and real private calendar create/update/cancel, actual AiMOR profile refresh and privacy acceptance; no live provider operations to date.
+
+Do not interpret local helper tests as authorization, production readiness or end-to-end integration acceptance.
+
+## Google Calendar persistent connector — local mock evidence (2026-12-31)
+
+- [x] Additive migration 0004 applied to fictional in-memory database; existing care data preserved and cross-household foreign keys/cascade checked.
+- [x] Owner-only grant management; hashed state, encrypted verifier/refresh token, single-use callback, expiry and generation fencing.
+- [x] Duplicate/versioned outbox, exclusive/reclaimed leases, scoped credential lookup, retry state, owner removal and disconnect fences; no actual publisher.
+- [x] Mock Google refresh/revoke, invalid grant handling, and existing five-suite npm test command; targeted typecheck/lint.
+- [ ] Full current application build/CI; authenticated HTTP routes, transactional source/outbox and mapping commits, provider executor/ownership checks, rotation/revocation orchestration, UI, staging provider and device tests.
+- [ ] Explicit approval before remote migration, provider writes or production deployment.
+
+## Google Calendar owner controls — mock-only (2026-12-31)
+
+- Local regression: authenticated callback boundary; spoofed header rejection; owner-only status and actions; cross-household and wrong role denied; exact Origin, state replay/expiry, provider-error redaction and local disconnect. Six npm test suites and targeted TS/lint.
+- Runtime feature unavailable; no D1 0004 access on default status route, no live provider transport, no automatic sync. Full app build/CI, responsive UI acceptance, job executor, external grant revocation, safe error recovery and approved staging Google/AiMOR acceptance remain required.
+
+## Calendar increment 4 — mock engine acceptance (2026-12-31)
+
+- Local tests: atomic schedule revision/rollback, non-schedule and household isolation, disabled/owner fence, generic create/update/delete, no duplicate after lost response, sealed token rotation, bounded retry, exclusive tick lock, in-flight revision/consent changes, terminal conflict/stale retry stop. Seven npm suites and targeted TS/ESLint.
+- Pending before live acceptance: complete build/CI, real D1 trigger and batch semantics in approved staging, scheduler bounds/quotas, tombstone and ambiguous delete recovery, safe manual review/activation/pause/resume/revocation, actual Google consent and AiMOR event display. No remote migrations or deployed publisher.
+
+## Calendar increment 5 — staging candidate
+
+Eight npm suites and targeted strict TS/lint passed with mocked Google responses, including stage origin/marker/Supabase/owner gates, OAuth callback, bounded scheduled dispatch, pause/resume, conflict stop, failed/successful revocation and marker removal. Local Workerd current-date compatibility and D1 acceptance blocked by installed runtime; current full repository build/CI and remote staging authorization/sync not verified. See [staging runbook](future/CALENDAR_STAGING_RUNBOOK.md). Do not mark live acceptance complete until actual isolated Google events and device tests are verified.

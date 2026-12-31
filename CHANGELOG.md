@@ -2,6 +2,26 @@
 
 Standalone branch only. Dates reflect engineering work and owner-reported acceptance; this is not an automatic deployment log.
 
+## 2026-12-31 — Google Calendar staging candidate (local mock verification)
+
+- Added guarded isolated staging adapter, bounded cron dispatcher, owner sync status/pause/resume and explicit revoke/manual recovery, additive migration 0006 and staging build template/runbook. Eight npm test suites and targeted TS/lint passed. No remote migration, deployed staging Worker, actual OAuth or live event writes verified.
+
+## 2026-12-31 — Google Calendar synchronization engine (mock-only)
+
+- Added migration 0005 with atomic schedule revision triggers and household reconciliation lock; bounded one-event tick, redacted create/update/delete, exact-match duplicate recovery, mapping/lease acknowledgment, encrypted token rotation and retry/conflict stop. Seven npm test suites and targeted TypeScript/lint passed locally. No cron, live provider, remote migration, deployment or activation.
+
+## 2026-12-31 — Google Calendar owner controls (mock-only)
+
+- Added verified Worker routing, owner-only status/connect/local-disconnect handling, a caregiver schedule integration panel, and simulated callback/provisioning with explicit test injection. Runtime remains disabled without even reading migration 0004; no real Google authorization or event writes, scheduler, remote revocation or deployment.
+
+## 2026-12-31 — Google Calendar persistent connector (local mock testing only)
+
+- Added migration 0004 and scoped consent, mapping and outbox tables; atomic one-use grant state, encrypted credentials, owner checks, generation/lease fencing, mock refresh/revoke and retry state. All five npm test suites and targeted TypeScript/lint passed in isolated harness. No live routes, scheduler, provider setup, remote migration or deployment.
+
+## 2026-12-31 — Google Calendar connector foundation (local mock testing only)
+
+- Added isolated server-side redacted schedule projection and reconciliation planning, OAuth PKCE/state helpers, AES-GCM token sealing and injected-transport Google REST helpers. Mock connector and existing calendar tests, targeted TypeScript and lint passed. Full repository CI, persistent state/outbox, routes, UI, credentials and device acceptance pending; no live calendar writes or deployment.
+
 ## 2026-12-31 — calendar integration research (planning only)
 
 - Added AiMOR smart display roadmap/backlog and Google Calendar REST/OAuth one-way sync design: dedicated app-created private calendar, token security, outbox/idempotence, event privacy, test gates and quota research. No implementation, provider configuration, calendar writes, or deployment.

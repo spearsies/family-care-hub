@@ -51,3 +51,15 @@ See [feature proposal](docs/future/AI_ASSISTANT.md) and [ClickUp backlog](https:
 ## Commercial strategy and financial planning
 
 See [business plan and financial projections](docs/business/README.md). Proposed household subscription tiers Free / $9.99 Plus / $19.99 AI; no price or launch approval. Review pilot willingness to pay, measured conversion, churn, acquisition cost, provider fees and cash runway. Complete commercial/security gates before monetization. Reconcile actuals and revise assumptions monthly, review strategy quarterly, and synchronize ClickUp billing and launch milestones. The 2027–2029 financial scenarios are estimates, not delivery deadlines.
+
+## Google Calendar implementation increment — December 31, 2026
+
+Non-production connector foundation in review: scoped redacted shift projection, OAuth PKCE/state helpers, token encryption and mock REST helpers. Next: persistent authorization/outbox and owner-only routes with full-stack tests, followed by approved staging provider setup and AiMOR device acceptance. See [implementation evidence](docs/future/GOOGLE_CALENDAR_AIMOR.md). No live synchronization or change to current release gates.
+
+Calendar implementation increment 2: local persistent consent and sync state, additive migration 0004, lease/generation and owner checks, mock refresh/revoke tested. No live routes, UI, scheduled publication, external data writes or remote migration. Next increment is authenticated routing and the safe synchronization executor, then isolated device acceptance.
+
+- Increment 3 (feature branch, local mock): authenticated owner-only controls, redacted status, simulated callback/provisioning, local disconnect and schedule settings panel. Default runtime disabled. Next: atomic source/outbox integration, fenced executor with mapping/retry/revocation and safe activation controls, complete CI and approved isolated staging Google/AiMOR acceptance. No deploy.
+
+- Increment 4 (feature branch, local mock): atomic schedule revision tracking, bounded reconciliation tick with durable intents, create/update/delete, exact-match duplicate recovery, encrypted refresh rotation, mapping acknowledgment and fail-closed conflict handling. Seven test suites passed. Still pending: scheduler adapter, safe activation/pause/resume and recovery/status/revocation, full build/CI, approved staging migration and Google/AiMOR acceptance. No deploy.
+
+- Increment 5 (feature branch, local mock verified): staging-gated live adapter and separate build template, bounded scheduler, status/pause/resume/revoke, migration 0006, explicit recovery and staging runbook. Owner approved isolated fictional test; live environment resources, full build/current Workerd, actual Google OAuth/writes and AiMOR remain pending. No production deploy.

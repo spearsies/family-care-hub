@@ -83,3 +83,15 @@ The household JSON export is convenient but does not include auth users, all aud
 - [Supabase custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp)
 - [Supabase email OTP](https://supabase.com/docs/guides/auth/auth-email-passwordless)
 - [Resend logs](https://resend.com/logs)
+
+### Calendar owner-controls mock increment
+
+Calendar HTTP routes are deliberately inactive for provider calls; the Worker does not pass a pilot configuration. There is no supported runtime environment toggle. Mock tests inject fictional transport/keys/origin and exercise consent without Google or Cloudflare writes. Do not set real credentials, apply migration 0004 remotely, enable scheduling, or deploy for this increment. Before approved staging, verify routing, log redaction (including callback query), recovery/revocation, quota limits, and complete the publisher/outbox lifecycle.
+
+### Calendar increment 4 (mock synchronization only)
+
+Migration 0005 adds a schedule revision table and four manually authored SQL triggers; do not apply remotely for this increment. The mock tick is not connected to a route or Worker scheduler. It uses one-event passes, a 14-day window, a 100-schedule cap, and existing bounded retry leases; terminal or ambiguous intent blocks further publishing. Do not clear failed jobs, reset revisions, or replay credentials as a workaround. A real staging recovery runbook, quotas, scheduling, token revocation and cleanup must be reviewed before activation. In-flight provider calls cannot be recalled after local disconnect.
+
+### Calendar increment 5 — staged activation only
+
+Use [isolated staging runbook](future/CALENDAR_STAGING_RUNBOOK.md). Do not reuse production D1/Auth or default Wrangler config; stage marker table is empty after migration. New stage config example defaults to disabled and no cron; distinct verified staging resources, secrets and build are required. Default production Worker has no stage activation. Remove stage flag/cron on failure; manually revoke separate test grant when necessary. Do not clear failed jobs or assume Google events disappear on revoke. No remote deployment/migration performed.

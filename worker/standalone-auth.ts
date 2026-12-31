@@ -41,7 +41,7 @@ export async function standaloneAuth(request: Request, env: AuthEnv, next: (requ
   const path = url.pathname;
   const headers = stripIdentity(request);
   const clean = () => new Request(request, {headers});
-  const api = path === "/api/households" || path.startsWith("/api/households/");
+  const api = path === "/api/households" || path.startsWith("/api/households/") || path === "/api/integrations/google-calendar/callback";
   const authRoute = path.startsWith("/auth/");
   const root = path === "/";
   if (!api && !authRoute && !root) return next(clean());
