@@ -36,15 +36,17 @@ export function occurrence(row:Entry,date:string):Occurrence|null{
   const end=new Date(endDate+"T"+row.end+":00-07:00");
   return {row,date,endDate,start,end,key:row.id+"-"+date};
 }
-export function weekShifts(rows:Entry[],week:string):Occurrence[]{
+// Shifts on the `days` days starting at `from`, soonest first.
+export function shiftsBetween(rows:Entry[],from:string,days:number):Occurrence[]{
   const list:Occurrence[]=[];
-  // Include a preceding overnight shift if it spans into this week.
-  for(let i=-1;i<7;i++) {
-    const day=shiftDay(week,i);
-    for(const row of rows){const item=occurrence(row,day);if(item&&(i>=0||item.endDate===week&&row.end!=="00:00"))list.push(item);}
+  // Include a preceding overnight shift if it spans into the range.
+  for(let i=-1;i<days;i++) {
+    const day=shiftDay(from,i);
+    for(const row of rows){const item=occurrence(row,day);if(item&&(i>=0||item.endDate===from&&row.end!=="00:00"))list.push(item);}
   }
   return list.sort((a,b)=>+a.start-+b.start||a.key.localeCompare(b.key));
 }
+export const weekShifts=(rows:Entry[],week:string):Occurrence[]=>shiftsBetween(rows,week,7);
 export function overlaps(items:Occurrence[]):Set<string>{
   const result=new Set<string>();
   for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length&&+items[j].start<+items[i].end;j++) {

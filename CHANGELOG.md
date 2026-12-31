@@ -2,6 +2,13 @@
 
 Standalone branch only. Dates reflect engineering work and owner-reported acceptance; this is not an automatic deployment log.
 
+## 2026-12-31 — assistant prototype groundwork (branch only, not production)
+
+- Added read-only record lookups for the planned Family Care Assistant in `lib/care/assistant/lookups.ts`. No route, screen, AI provider, key or migration is included, so nothing changes for users.
+- Every lookup checks membership again and takes the household from the server. Notes, payment amounts, phone numbers, emails and website links are held back; contacts and engagement ideas are not reachable.
+- Added two made-up families, 60 test questions with known answers, and isolation, role, revocation and coverage tests to `npm test`.
+- `weekShifts` now uses a shared `shiftsBetween`; the calendar behaves as before.
+
 ## 2026-12-30 — environment-specific invitation links (PR #10, not production)
 
 - Replace hard-coded production invitation links with validated runtime `FCH_INVITE_ORIGIN`; configure separate preview and production origins and fail closed on missing/invalid values.

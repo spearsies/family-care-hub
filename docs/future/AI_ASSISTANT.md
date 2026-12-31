@@ -2,6 +2,8 @@
 
 **Status: Backlog.** [ClickUp feature](https://app.clickup.com/t/1gaed0v9tvf). OpenAI is the preferred initial model provider (owner preference, December 29, 2026). No implementation, production access, data transfer or paid API usage has been approved.
 
+**Groundwork (December 31, 2026, branch only):** read-only lookups and a made-up test set exist in `lib/care/assistant/` and `scripts/assistant/`. They call no AI provider and no route uses them. The app does not store which hours need cover, so gap checks need those hours passed in.
+
 ## Purpose
 
 Help authorized family members keep track of care logistics. Example questions:
