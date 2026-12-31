@@ -101,8 +101,13 @@ export default function CareHub(){
  };
  async function deleteEntry(){
   if(!remove)return;setSaving(true);setError("");
-  try{await api.deleteEntry(householdId,remove.row.id);setData(d=>({...d,[remove.section]:(d[remove.section]||[]).filter(r=>r.id!==remove.row.id)}));setMessage("Entry removed");setRemove(null);}
-  catch(e){if(e instanceof ApiError&&e.status===404){setData(d=>({...d,[remove.section]:(d[remove.section]||[]).filter(r=>r.id!==remove.row.id)}));setRemove(null);setMessage("That entry was already removed");}else setError((e as Error).message);}
+  try{await api.deleteEntry(householdId,remove.row.id,versions[remove.row.id]??1);setData(d=>({...d,[remove.section]:(d[remove.section]||[]).filter(r=>r.id!==remove.row.id)}));setMessage("Entry removed");setRemove(null);}
+  catch(e){if(e instanceof ApiError&&e.status===404){setData(d=>({...d,[remove.section]:(d[remove.section]||[]).filter(r=>r.id!==remove.row.id)}));setRemove(null);setMessage("That entry was already removed");}
+   else{
+    // Show the newer version and close the dialog, so removing it takes a fresh decision.
+    if(e instanceof ApiError&&e.status===409&&e.body.entry){const latest=e.body.entry as {data:Entry;version:number};putLocal(remove.section,latest.data,latest.version);setRemove(null);}
+    setError((e as Error).message);
+   }}
   finally{setSaving(false)}
  }
  const all=useMemo(()=>sections.flatMap(s=>(data[s.id]||[]).map(row=>({section:s,row}))),[data]);

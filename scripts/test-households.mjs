@@ -9,6 +9,7 @@ const migrations = new URL("../drizzle/", import.meta.url);
 const user = (id, email) => ({ "oai-authenticated-user-id": id, "oai-authenticated-user-email": email });
 const req = (who, method = "GET", body, path = "/api") =>
   new Request("http://hub.test" + path, { method, headers: { "content-type": "application/json", ...(who || {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
+const del = (who, version) => req(who, "DELETE", undefined, "/api" + (version === undefined ? "" : "?version=" + version));
 const json = async res => ({ status: res.status, body: await res.json() });
 
 // --- Pilot migration: today's single record and family list become the first household.
@@ -66,9 +67,9 @@ assert.equal(aliceEntry.data.extra, undefined, "unknown fields are not stored");
 assert.equal((await listEntries(req(bob), db, A)).status, 404);
 assert.equal((await createEntry(req(bob, "POST", { section: "tasks", data: { title: "x" } }), db, A)).status, 404);
 assert.equal((await updateEntry(req(bob, "PATCH", { data: { title: "hacked" }, version: 1 }), db, A, aliceEntry.id)).status, 404);
-assert.equal((await deleteEntry(req(bob, "DELETE"), db, A, aliceEntry.id)).status, 404);
+assert.equal((await deleteEntry(del(bob, 1), db, A, aliceEntry.id)).status, 404);
 assert.equal((await updateEntry(req(bob, "PATCH", { data: { ...shift, title: "hacked" }, version: 1 }), db, B, aliceEntry.id)).status, 404, "Alice's entry ID doesn't work through Bob's household");
-assert.equal((await deleteEntry(req(bob, "DELETE"), db, B, aliceEntry.id)).status, 404);
+assert.equal((await deleteEntry(del(bob, 1), db, B, aliceEntry.id)).status, 404);
 assert.equal((await listMembers(req(bob), db, A)).status, 404);
 assert.equal((await addMember(req(bob, "POST", { email: "bob@example.com" }), db, A)).status, 404);
 assert.equal((await exportHousehold(req(bob), db, A)).status, 404);
@@ -109,7 +110,7 @@ assert.equal((await addMember(req(carol, "POST", { email: "y@example.com" }), db
 assert.equal((await exportHousehold(req(carol), db, A)).status, 403);
 assert.equal((await listEntries(req(dan), db, A)).status, 200, "viewer can read");
 assert.equal((await createEntry(req(dan, "POST", { section: "tasks", data: { title: "x" } }), db, A)).status, 403, "viewer can't write");
-assert.equal((await deleteEntry(req(dan, "DELETE"), db, A, t1.id)).status, 403);
+assert.equal((await deleteEntry(del(dan, 2), db, A, t1.id)).status, 403);
 assert.equal((await addMember(req(erin, "POST", { email: "z@example.com", role: "viewer" }), db, A)).status, 200, "admin adds a viewer");
 assert.equal((await addMember(req(erin, "POST", { email: "w@example.com", role: "admin" }), db, A)).status, 403, "admin can't add an admin");
 assert.equal((await removeMember(req(erin, "DELETE", undefined, "/api?email=alice@example.com"), db, A)).status, 403, "owner can't be removed");
@@ -126,8 +127,14 @@ const exported = await json(await exportHousehold(req(erin), db, A));
 assert.equal(exported.status, 200);
 assert.ok(exported.body.entries.every(e => typeof e.data === "object"));
 assert.ok(!JSON.stringify(exported.body).includes("Bob family"), "export holds only this household");
-assert.equal((await deleteEntry(req(alice, "DELETE"), db, A, t2.id)).status, 200);
-assert.equal((await deleteEntry(req(alice, "DELETE"), db, A, t2.id)).status, 404);
+for (const bad of [undefined, "", "0", "-1", "1.5", "abc"]) assert.equal((await deleteEntry(del(alice, bad), db, A, t2.id)).status, 400, "a delete must say which version it saw");
+const staleDelete = await json(await deleteEntry(del(alice, t2.version), db, A, t2.id));
+assert.equal(staleDelete.status, 409, "a delete can't discard an edit the person hasn't seen");
+assert.equal(staleDelete.body.entry.data.title, "Task two done", "the refused delete returns the current entry");
+assert.equal((await json(await listEntries(req(alice), db, A))).body.entries.find(e => e.id === t2.id).version, 2, "the edited entry survives");
+assert.equal(db.raw.prepare("SELECT COUNT(*) n FROM audit_log WHERE entry_id=? AND action='delete'").get(t2.id).n, 0, "a refused delete isn't logged as a delete");
+assert.equal((await deleteEntry(del(alice, staleDelete.body.entry.version), db, A, t2.id)).status, 200);
+assert.equal((await deleteEntry(del(alice, 2), db, A, t2.id)).status, 404);
 const log = db.raw.prepare("SELECT action FROM audit_log WHERE household_id=? ORDER BY id").all(A).map(r => r.action);
 assert.ok(log.includes("create") && log.includes("update") && log.includes("delete") && log.includes("export"));
 assert.equal(db.raw.prepare("SELECT COUNT(*) n FROM audit_log WHERE household_id=? AND user_id=?").get(A, "u-bob").n, 0, "Bob's refused attempts changed nothing");

@@ -25,7 +25,7 @@ Use authorized test identities and fictional care records. Do not add another re
 | Owner | Can manage authorized roles, export/delete only its own household | Pending |
 | Revoked member | No subsequent household access; other user's access unchanged | Pending |
 | Household A vs household B | No cross-household access to list, record, export or membership operations | Pending |
-| Concurrent editing | Conflicting record detected; unrelated edits not lost | Pending |
+| Concurrent editing | Conflicting edit or delete detected; unrelated edits not lost | Pending |
 | Mail provider failure/resend | Membership remains authorized; status truthful; limits enforced | Pending live |
 | Sign out/expired session | Protected routes deny access | Pending |
 | Backups/restore | Restore verified in isolated non-production environment | Pending |
