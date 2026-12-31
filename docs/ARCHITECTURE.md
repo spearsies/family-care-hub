@@ -45,7 +45,7 @@ flowchart LR
 | audit_log | Household-scoped action records; invitation attempt rate limiting |
 | care_state / care_members | Historical single-pilot tables retained for migration compatibility |
 
-New independent households start with empty records. Each protected route checks membership, each record query is scoped by household ID, and role permissions are enforced server-side. Non-member household access returns 404; missing authentication returns 401. Records use version numbers to detect conflicting updates. Limits currently include three owned households, 50 members per household and 5,000 care entries per household.
+New independent households start with empty records. Each protected route checks membership, each record query is scoped by household ID, and role permissions are enforced server-side. Non-member household access returns 404; missing authentication returns 401. Records use version numbers to detect conflicting updates and deletes. Limits currently include three owned households, 50 members per household and 5,000 care entries per household.
 
 Migration history:
 - 0000: initial care state.
@@ -65,7 +65,7 @@ All mutation requests use JSON (except the HTML sign-in forms); sessions use coo
 | POST | /api/households | Create household; designated owner only |
 | DELETE | /api/households/:id | Owner-only deletion with exact name confirmation |
 | GET / POST | /api/households/:id/entries | List/create entries |
-| PATCH / DELETE | /api/households/:id/entries/:entryId | Update or delete one entry |
+| PATCH / DELETE | /api/households/:id/entries/:entryId | Update or delete one entry; both send the version seen (DELETE as `?version=`), and a stale one returns 409 with the current entry |
 | GET / POST | /api/households/:id/members | List/add membership and send invite |
 | PUT | /api/households/:id/members | Send/resend invitation to eligible pending member |
 | PATCH / DELETE | /api/households/:id/members | Modify role or remove eligible member |

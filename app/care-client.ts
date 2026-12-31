@@ -40,8 +40,8 @@ export const createEntry = (householdId: string, section: string, row: Entry) =>
   call<{ entry: EntryView }>(base(householdId) + "/entries", { method: "POST", body: JSON.stringify({ section, data: stripId(row) }) }).then(r => r.entry);
 export const updateEntry = (householdId: string, row: Entry, version: number) =>
   call<{ entry: EntryView }>(base(householdId) + "/entries/" + encodeURIComponent(row.id), { method: "PATCH", body: JSON.stringify({ data: stripId(row), version }) }).then(r => r.entry);
-export const deleteEntry = (householdId: string, id: string) =>
-  call<{ deleted: string }>(base(householdId) + "/entries/" + encodeURIComponent(id), { method: "DELETE" });
+export const deleteEntry = (householdId: string, id: string, version: number) =>
+  call<{ deleted: string }>(base(householdId) + "/entries/" + encodeURIComponent(id) + "?version=" + version, { method: "DELETE" });
 
 export type MemberView = { email: string; role: Role; joined: boolean; addedAt: string; joinedAt?: string | null; inviteStatus?: string | null; inviteAttemptAt?: string | null; you: boolean };
 type Members = { members: MemberView[]; role: Role; notice?: string };

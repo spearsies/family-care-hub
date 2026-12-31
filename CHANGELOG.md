@@ -2,6 +2,12 @@
 
 Standalone branch only. Dates reflect engineering work and owner-reported acceptance; this is not an automatic deployment log.
 
+## 2026-12-31 — delete conflicts and CI on the production line (unreleased)
+
+- Deleting an entry now sends the version the person was viewing. If someone else has changed it since, the API returns 409 with the current entry and removes nothing; the app shows that version and asks for a fresh decision. A delete without a valid version is refused (400), so a tab left open across the release must be refreshed before deleting.
+- GitHub checks now run on pushes to `cloudflare-standalone` as well as `main` and pull requests.
+- Regression tests cover stale, missing and invalid versions. No schema or configuration change. Not deployed or verified live.
+
 ## 2026-12-29 — repository governance (documentation only)
 
 - Established root AGENTS.md for coding-agent engineering, privacy/security, testing, change control, deployment approval, documentation, financial planning and ClickUp synchronization. Aligned the development workflow and documentation links. No application, schema, credentials or infrastructure changes.

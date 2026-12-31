@@ -76,15 +76,24 @@ export async function updateEntry(request: Request, db: D1Database, householdId:
   return respond({ entry: row ? view(row) : null });
 }
 
+// Removes one entry. Like a save, the client sends the version it was looking at,
+// so a delete can't silently discard an edit that person hasn't seen.
 export async function deleteEntry(request: Request, db: D1Database, householdId: string, entryId: string): Promise<Response> {
   if (!sameOrigin(request)) return forbidden("Invalid request.");
   const who = identify(request);
   if (!who) return signInRequired();
   const m = await requireMember(db, who, householdId, "write");
   if (m instanceof Response) return m;
+  const version = new URL(request.url).searchParams.get("version") || "";
+  if (!/^[1-9]\d{0,14}$/.test(version)) return badRequest("Refresh the page, then remove this entry again.");
   const current = await getRow(db, householdId, entryId);
   if (!current) return notFound();
-  await db.prepare("DELETE FROM care_entries WHERE household_id=? AND id=?").bind(householdId, entryId).run();
+  const result = await db.prepare("DELETE FROM care_entries WHERE household_id=? AND id=? AND version=?").bind(householdId, entryId, Number(version)).run();
+  if (!result.meta.changes) {
+    const latest = await getRow(db, householdId, entryId);
+    if (!latest) return notFound();
+    return respond({ error: "Someone else just changed this entry, so it wasn't removed. Review their version, then remove it again if you still want to.", entry: view(latest) }, 409);
+  }
   await audit(db, m, "delete", entryId, current.section);
   return respond({ deleted: entryId });
 }

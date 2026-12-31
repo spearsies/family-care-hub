@@ -30,7 +30,7 @@ Google sign-in is visible but not yet verified end to end on production; use the
 
 Open the relevant menu, select **Add** for the record type, fill in the title and useful fields, then **Save entry**. Use search or status filters to find an existing record, **Edit** to update it and the trash icon to delete it if permitted. Viewers can open records without editing. Confirm deletions carefully.
 
-When two people edit the same record, the app may report a conflict; review the newer version and reapply your intended change rather than overwriting someone else's work. Use Refresh records to retrieve updates.
+When two people edit the same record, the app may report a conflict; review the newer version and reapply your intended change rather than overwriting someone else's work. Removing a record someone else has just changed is refused in the same way: review their version, then remove it again if you still want to. Use Refresh records to retrieve updates.
 
 ### Schedules and calendar exports
 
