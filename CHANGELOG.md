@@ -2,6 +2,10 @@
 
 Standalone branch only. Dates reflect engineering work and owner-reported acceptance; this is not an automatic deployment log.
 
+## 2026-12-31 — Google Calendar connector foundation (local mock testing only)
+
+- Added isolated server-side redacted schedule projection and reconciliation planning, OAuth PKCE/state helpers, AES-GCM token sealing and injected-transport Google REST helpers. Mock connector and existing calendar tests, targeted TypeScript and lint passed. Full repository CI, persistent state/outbox, routes, UI, credentials and device acceptance pending; no live calendar writes or deployment.
+
 ## 2026-12-31 — calendar integration research (planning only)
 
 - Added AiMOR smart display roadmap/backlog and Google Calendar REST/OAuth one-way sync design: dedicated app-created private calendar, token security, outbox/idempotence, event privacy, test gates and quota research. No implementation, provider configuration, calendar writes, or deployment.

@@ -51,3 +51,7 @@ See [feature proposal](docs/future/AI_ASSISTANT.md) and [ClickUp backlog](https:
 ## Commercial strategy and financial planning
 
 See [business plan and financial projections](docs/business/README.md). Proposed household subscription tiers Free / $9.99 Plus / $19.99 AI; no price or launch approval. Review pilot willingness to pay, measured conversion, churn, acquisition cost, provider fees and cash runway. Complete commercial/security gates before monetization. Reconcile actuals and revise assumptions monthly, review strategy quarterly, and synchronize ClickUp billing and launch milestones. The 2027–2029 financial scenarios are estimates, not delivery deadlines.
+
+## Google Calendar implementation increment — December 31, 2026
+
+Non-production connector foundation in review: scoped redacted shift projection, OAuth PKCE/state helpers, token encryption and mock REST helpers. Next: persistent authorization/outbox and owner-only routes with full-stack tests, followed by approved staging provider setup and AiMOR device acceptance. See [implementation evidence](docs/future/GOOGLE_CALENDAR_AIMOR.md). No live synchronization or change to current release gates.

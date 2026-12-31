@@ -46,3 +46,13 @@ The [earlier security review](SECURITY_REVIEW.md) reflects main/Sites and should
 - [ ] Conduct independent security testing before paying customers or unrelated households.
 
 Do not mark the release as commercially ready until the applicable gates are met. Maintain the ClickUp project status separately from source code; keep the [roadmap](../ROADMAP.md) and [changelog](../CHANGELOG.md) in sync.
+
+## Google Calendar foundation — local mock evidence (2026-12-31)
+
+- [x] Isolated connector and existing calendar regression tests: fictional shifts, recurring/overnight time mapping, generic payload, stable scoped IDs, plan reconciliation and cross-scope rejection, OAuth state/PKCE binding and token cryptography, fake REST responses and sanitized failure handling.
+- [x] Targeted strict TypeScript and ESLint checks for connector/test files.
+- [ ] Full repository CI/build on a current verified checkout (not executed in the isolated harness).
+- [ ] Persistent one-time OAuth state with current owner checks, D1 mappings/outbox/leases, refresh and revoke, authenticated routes and UI, full-stack negative tests.
+- [ ] Approved staging Google account configuration and real private calendar create/update/cancel, actual AiMOR profile refresh and privacy acceptance; no live provider operations to date.
+
+Do not interpret local helper tests as authorization, production readiness or end-to-end integration acceptance.

@@ -74,3 +74,7 @@ All mutation requests use JSON (except the HTML sign-in forms); sessions use coo
 Auth routes: `GET /auth/sign-in`, `POST /auth/start`, `POST /auth/verify`, `GET /auth/complete`, `POST /auth/sign-out`. Google callback is implemented but failing in the reported live test; Microsoft and Apple are not part of the deployed auth flow.
 
 Consult the actual route handlers, validation and [role matrix](ADMIN_GUIDE.md) before making changes. Tests in `scripts/test-households.mjs`, `scripts/test-standalone-auth.mjs` and `scripts/test-care-calendar.mjs` are executed with `npm test`.
+
+## Planned calendar connector — isolated foundation (2026-12-31)
+
+The Google Calendar feature branch introduces server-side projection, authorization/credential and injected-transport REST helper modules under `lib/care/calendar/`. These are not connected to HTTP routes, D1 or scheduled handlers; no live synchronization is available. See [design and implementation status](future/GOOGLE_CALENDAR_AIMOR.md).
