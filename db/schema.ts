@@ -78,8 +78,10 @@ export const calendarConnections = sqliteTable("calendar_connections", {
   credential: text("credential"),
   calendarId: text("calendar_id"),
   updatedAt: integer("updated_at").notNull(),
+  revocationStatus: text("revocation_status").notNull().default("none"),
 }, t => [
   primaryKey({columns:[t.householdId,t.id]}),
+  check("calendar_connections_revocation",sql`${t.revocationStatus} IN ('none','pending','confirmed','manual_required')`),
   uniqueIndex("calendar_connections_one_per_household").on(t.householdId),
   uniqueIndex("calendar_connections_state_hash").on(t.stateHash),
   check("calendar_connections_status", sql`${t.status} IN ('pending','exchanging','connected','disabled')`),
@@ -127,3 +129,24 @@ export const calendarScheduleRevisions = sqliteTable("calendar_schedule_revision
   lockId: text("lock_id"),
   lockExpiresAt: integer("lock_expires_at"),
 }, t => [check("calendar_schedule_revision_positive",sql`${t.revision} > 0`)]);
+
+// Redacted per-generation scheduler status and the outcome of explicit revoke.
+// No provider IDs, tokens or event content are exposed via the status API.
+export const calendarPilotRuns = sqliteTable("calendar_pilot_runs", {
+  householdId: text("household_id").notNull(),
+  connectionId: text("connection_id").notNull(),
+  generation: integer("generation").notNull(),
+  lastRunAt: integer("last_run_at").notNull(),
+  outcome: text("outcome").notNull(),
+}, t=>[
+  primaryKey({columns:[t.householdId,t.connectionId,t.generation]}),
+  foreignKey({columns:[t.householdId,t.connectionId],foreignColumns:[calendarConnections.householdId,calendarConnections.id]}).onDelete("cascade"),
+  check("calendar_pilot_runs_outcome",sql`${t.outcome} IN ('idle','busy','disabled','published','retry','review','stale')`),
+]);
+
+// Explicit staging marker: never seed in normal migrations or production.
+// Only a separately provisioned fictional staging database may receive a row.
+export const calendarStageGuard = sqliteTable("calendar_stage_guard", {
+  id: integer("id").primaryKey(),
+  markerHash: text("marker_hash").notNull(),
+}, t=>[check("calendar_stage_guard_singleton",sql`${t.id}=1`)]);

@@ -43,3 +43,6 @@ yarn-error.log*
 
 # OS metadata
 .DS_Store
+
+# Local, independently provisioned Calendar staging config
+wrangler.calendar-staging.jsonc

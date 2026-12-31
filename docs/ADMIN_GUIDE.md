@@ -58,3 +58,5 @@ Test a trusted invited account in a separate browser session, confirm Pending ch
 ### Google Calendar (feature branch preview)
 
 The owner-only panel on Caregiver Schedule explains the intended private secondary calendar and generic “Care coverage” labels. Live connection is not available; this increment exercises fictional consent only. No appointments, names, notes, contacts or payment data are exported. Local disconnect in the mock does not revoke an external grant. AiMOR setup still requires a future authorized test.
+
+Calendar staging panel now supports enable/pause, redacted scheduler status, disconnect and grant revocation. Busy passes must finish before pause/revoke; conflicts require review, not blind resume. If Google revocation fails, remove the test grant in Google Account connections before confirming. Existing events remain unless manually removed. This is not available on the live production site yet.

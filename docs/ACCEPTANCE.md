@@ -75,3 +75,7 @@ Do not interpret local helper tests as authorization, production readiness or en
 
 - Local tests: atomic schedule revision/rollback, non-schedule and household isolation, disabled/owner fence, generic create/update/delete, no duplicate after lost response, sealed token rotation, bounded retry, exclusive tick lock, in-flight revision/consent changes, terminal conflict/stale retry stop. Seven npm suites and targeted TS/ESLint.
 - Pending before live acceptance: complete build/CI, real D1 trigger and batch semantics in approved staging, scheduler bounds/quotas, tombstone and ambiguous delete recovery, safe manual review/activation/pause/resume/revocation, actual Google consent and AiMOR event display. No remote migrations or deployed publisher.
+
+## Calendar increment 5 — staging candidate
+
+Eight npm suites and targeted strict TS/lint passed with mocked Google responses, including stage origin/marker/Supabase/owner gates, OAuth callback, bounded scheduled dispatch, pause/resume, conflict stop, failed/successful revocation and marker removal. Local Workerd current-date compatibility and D1 acceptance blocked by installed runtime; current full repository build/CI and remote staging authorization/sync not verified. See [staging runbook](future/CALENDAR_STAGING_RUNBOOK.md). Do not mark live acceptance complete until actual isolated Google events and device tests are verified.

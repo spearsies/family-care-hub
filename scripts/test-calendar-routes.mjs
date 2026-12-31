@@ -67,7 +67,7 @@ assert.equal(providerCalls,2);
 assert.equal((await call(grant,"a")).status,400);
 assert.equal(providerCalls,2);
 const connected=await (await call(path,"a")).json();
-assert.deepEqual(connected,{available:true,status:"connected",syncEnabled:false});
+assert.equal(connected.available,true);assert.equal(connected.status,"connected");assert.equal(connected.syncEnabled,false);assert.equal(connected.ready,true);assert.equal(connected.mode,"mock");
 assert.equal(db.raw.prepare("SELECT enabled FROM calendar_connections WHERE household_id='a'").get().enabled,0);
 assert.equal((await call(path+"/disconnect","b","POST")).status,404);
 assert.equal((await call(path+"/disconnect","a","POST")).status,200);

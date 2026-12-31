@@ -45,9 +45,9 @@ export async function beginCalendarGrant(db:D1Database,actor:Actor,householdId:s
     (household_id,id,owner_user_id,generation,status,enabled,state_hash,pending_verifier,redirect_uri,expires_at,updated_at)
     SELECT ?,?,?,1,'pending',0,?,?,?,?,? WHERE ${OWNER}
     ON CONFLICT(household_id) DO UPDATE SET owner_user_id=excluded.owner_user_id,generation=calendar_connections.generation+1,
-      status='pending',enabled=0,state_hash=excluded.state_hash,pending_verifier=excluded.pending_verifier,
+      status='pending',enabled=0,revocation_status='none',state_hash=excluded.state_hash,pending_verifier=excluded.pending_verifier,
       redirect_uri=excluded.redirect_uri,expires_at=excluded.expires_at,credential=NULL,calendar_id=NULL,updated_at=excluded.updated_at
-    WHERE calendar_connections.id=excluded.id AND
+    WHERE calendar_connections.id=excluded.id AND calendar_connections.revocation_status NOT IN ('pending','manual_required') AND
       (calendar_connections.status='disabled' OR (calendar_connections.status='pending' AND calendar_connections.expires_at<=?))
     RETURNING generation`)
     .bind(householdId,scope.connectionId,actor.userId,hash,verifier,config.redirectUri,pending.expiresAt,now,householdId,actor.userId,now)

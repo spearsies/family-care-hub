@@ -43,6 +43,13 @@
       "when": 1798752718086,
       "tag": "0005_calendar_schedule_revision",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1798753540725,
+      "tag": "0006_calendar_pilot_controls",
+      "breakpoints": true
     }
   ]
 }

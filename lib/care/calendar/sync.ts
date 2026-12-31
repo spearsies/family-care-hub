@@ -5,8 +5,10 @@ import { planSync, projectShifts, validateScope, type CalendarScope, type EventM
 import { acknowledgeCalendarJob, calendarLeaseCurrent, claimCalendarJob, enqueueCalendarJob, failCalendarJob, finishCalendarJob, loadLeaseCredential, persistLeaseRotation, syncLeaseCurrent, type Lease } from "./store";
 
 type Fence=CalendarScope & {generation:number};
-type Pilot={mode:"fictional-only";transport:Transport;key:Uint8Array<ArrayBuffer>;keyVersion:string;now:()=>number};
-type Outcome="idle"|"busy"|"disabled"|"published"|"retry"|"review"|"stale";
+export type MockSyncPilot={mode:"fictional-only";transport:Transport;key:Uint8Array<ArrayBuffer>;keyVersion:string;now:()=>number};
+export type StagingSyncPilot={mode:"isolated-staging";transport:Transport;key:Uint8Array<ArrayBuffer>;keyVersion:string;now:()=>number;clientId:string;clientSecret:string;householdId:string;ownerUserId:string};
+export type SyncPilot=MockSyncPilot|StagingSyncPilot;
+export type Outcome="idle"|"busy"|"disabled"|"published"|"retry"|"review"|"stale";
 const ACTIVE = "EXISTS (SELECT 1 FROM calendar_connections c JOIN household_members m ON m.household_id=c.household_id AND m.user_id=c.owner_user_id AND m.role='owner' WHERE c.household_id=? AND c.id=? AND c.generation=? AND c.status='connected' AND c.enabled=1 AND c.credential IS NOT NULL AND c.calendar_id IS NOT NULL)";
 const scopeArgs=(f:Fence)=>[f.householdId,f.connectionId,f.generation] as const;
 const LIMIT=14;
@@ -14,9 +16,13 @@ const dateAt=(now:number)=>new Intl.DateTimeFormat("en-CA",{timeZone:timezone,ye
 
 /** One bounded, serialized reconciliation tick. No default network transport,
  * no public route or scheduled handler. Only invoke with fictional test data. */
-export async function runMockCalendarTick(db:D1Database,f:Fence,pilot:Pilot):Promise<Outcome> {
+export async function runMockCalendarTick(db:D1Database,f:Fence,pilot:MockSyncPilot):Promise<Outcome> {
+  return runCalendarTick(db,f,pilot);
+}
+export async function runCalendarTick(db:D1Database,f:Fence,pilot:SyncPilot):Promise<Outcome> {
   validateScope(f);
-  if(pilot.mode!=="fictional-only"||!Number.isSafeInteger(f.generation)||f.generation<1) throw new Error("Invalid mock calendar tick");
+  if(!["fictional-only","isolated-staging"].includes(pilot.mode)||!Number.isSafeInteger(f.generation)||f.generation<1) throw new Error("Invalid mock calendar tick");
+  if(pilot.mode==="isolated-staging" && (f.householdId!==pilot.householdId || !await db.prepare("SELECT 1 FROM calendar_connections WHERE household_id=? AND id=? AND generation=? AND owner_user_id=?").bind(...scopeArgs(f),pilot.ownerUserId).first())) return "disabled";
   const now=pilot.now(), lock=crypto.randomUUID(), scope=scopeArgs(f);
   if(!Number.isSafeInteger(now)||now<0) throw new Error("Invalid mock clock");
   const acquired=await db.prepare("UPDATE calendar_schedule_revisions SET lock_id=?,lock_expires_at=? WHERE household_id=? AND (lock_id IS NULL OR lock_expires_at<=?) AND "+ACTIVE+" RETURNING revision")
@@ -72,7 +78,7 @@ export async function runMockCalendarTick(db:D1Database,f:Fence,pilot:Pilot):Pro
     const credential=await loadLeaseCredential(db,lease,keys,pilot.now());
     if(!credential || !credential.calendarId.endsWith("@group.calendar.google.com")) throw new Error("Dedicated calendar unavailable");
     await checkBefore();
-    const token=await refreshCalendarToken(pilot.transport,{clientId:"fictional-client",clientSecret:"fictional-secret",refreshToken:credential.refreshToken});
+    const token=await refreshCalendarToken(pilot.transport,{clientId:pilot.mode==="isolated-staging"?pilot.clientId:"fictional-client",clientSecret:pilot.mode==="isolated-staging"?pilot.clientSecret:"fictional-secret",refreshToken:credential.refreshToken});
     if(token.refreshToken!==credential.refreshToken && !await persistLeaseRotation(db,lease,keys,token.refreshToken,lock,pilot.now())) return "review";
     await checkBefore();
     const client=googleCalendarClient(pilot.transport,token.accessToken);

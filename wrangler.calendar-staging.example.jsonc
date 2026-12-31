@@ -1,0 +1,25 @@
+// Copy to the ignored wrangler.calendar-staging.jsonc only after provisioning
+// isolated fictional resources. NEVER replace the normal wrangler.jsonc.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "family-care-hub-staging",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-28",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "keep_vars": true,
+  "d1_databases": [
+    {"binding":"DB","database_name":"family-care-hub-staging","database_id":"REPLACE_WITH_NEW_STAGING_D1_ID","migrations_dir":"drizzle"}
+  ],
+  "vars": {
+    "SUPABASE_URL":"https://REPLACE_WITH_SEPARATE_TEST_PROJECT.supabase.co",
+    "SUPABASE_PUBLISHABLE_KEY":"REPLACE_WITH_STAGING_PUBLISHABLE_KEY",
+    "FCH_CALENDAR_STAGE_MODE":"disabled",
+    "FCH_CALENDAR_STAGE_ORIGIN":"https://family-care-hub-staging.REPLACE_WITH_SUBDOMAIN.workers.dev",
+    "FCH_CALENDAR_STAGE_HOUSEHOLD":"REPLACE_WITH_FICTIONAL_HOUSEHOLD_ID",
+    "FCH_CALENDAR_STAGE_OWNER":"supabase:REPLACE_WITH_STAGING_USER_ID"
+  },
+  // Activate only after stage provisioning, review and deliberate approval.
+  "triggers":{"crons":[]}
+}

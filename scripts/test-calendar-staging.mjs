@@ -1,0 +1,92 @@
+import assert from "node:assert/strict";
+import { createD1,migrate } from "./d1-shim.mjs";
+import { calendarRoute } from "../lib/care/calendar/routes.ts";
+import { loadStagingPilot } from "../lib/care/calendar/staging.ts";
+import { runCalendarSchedule } from "../lib/care/calendar/scheduler.ts";
+import { GOOGLE_CALENDAR_SCOPE,GOOGLE_TOKEN_ENDPOINT } from "../lib/care/calendar/google-auth.ts";
+
+const db=createD1(), dir=new URL("../drizzle/",import.meta.url);
+migrate(db,dir,0,6);
+db.raw.exec("INSERT INTO households(id,name,created_at) VALUES ('a','Fictional A','now'),('b','Fictional B','now')");
+db.raw.exec("INSERT INTO household_members(household_id,email,user_id,role,added_at) VALUES ('a','a@example.invalid','supabase:owner-a','owner','now'),('b','b@example.invalid','supabase:owner-b','owner','now'),('a','c@example.invalid','supabase:caregiver','caregiver','now')");
+const origin="https://family-care-hub-staging.example.workers.dev",marker="fictional-marker-not-a-real-secret-00001",key=crypto.getRandomValues(new Uint8Array(32));
+const env={DB:db,SUPABASE_URL:"https://fictionalstaging.supabase.co",FCH_CALENDAR_STAGE_MODE:"isolated-fictional",FCH_CALENDAR_STAGE_ORIGIN:origin,FCH_CALENDAR_STAGE_HOUSEHOLD:"a",FCH_CALENDAR_STAGE_OWNER:"supabase:owner-a",FCH_CALENDAR_STAGE_MARKER:marker,FCH_CALENDAR_STAGE_KEY:Buffer.from(key).toString("base64url"),FCH_CALENDAR_STAGE_CLIENT_ID:"fictional-client",FCH_CALENDAR_STAGE_CLIENT_SECRET:"fictional-secret"};
+assert.equal(await loadStagingPilot(env),undefined,"missing migration fails closed");
+migrate(db,dir,6);
+assert.equal(await loadStagingPilot(env),undefined,"unseeded guard denies");
+const digest=Buffer.from(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(marker))).toString("hex");
+db.raw.prepare("INSERT INTO calendar_stage_guard VALUES(1,?)").run(digest);
+assert.equal(await loadStagingPilot({...env,FCH_CALENDAR_STAGE_MODE:""}),undefined);
+assert.equal(await loadStagingPilot({...env,SUPABASE_URL:"https://nclxzueixgrddlemgmie.supabase.co"}),undefined);
+assert.equal(await loadStagingPilot({...env,FCH_CALENDAR_STAGE_ORIGIN:"https://family-care-hub.example.workers.dev"}),undefined);
+assert.equal(await loadStagingPilot({...env,FCH_CALENDAR_STAGE_MARKER:"incorrect-marker-not-a-real-secret-000"}),undefined);
+assert.equal(await loadStagingPilot(env,"https://family-care-hub.example.workers.dev"),undefined);
+assert.equal(await loadStagingPilot({...env,FCH_CALENDAR_STAGE_OWNER:"supabase:owner-b"}),undefined);
+const pilot=await loadStagingPilot(env,origin);assert.ok(pilot);
+let now=Date.parse("2027-01-04T15:00:00Z");pilot.now=()=>now;
+const events=new Map(),calls=[];let revokeFails=false,conflict=false;
+const original=globalThis.fetch;
+globalThis.fetch=async(url,init)=>{
+  calls.push([url,init.method]);
+  assert.ok(init.signal);assert.equal(init.redirect,"error");
+  if(url===GOOGLE_TOKEN_ENDPOINT)return Response.json({access_token:"fictional-access",refresh_token:"fictional-refresh",token_type:"Bearer",scope:GOOGLE_CALENDAR_SCOPE,expires_in:3600});
+  if(url==="https://oauth2.googleapis.com/revoke")return new Response(null,{status:revokeFails?503:200});
+  if(url==="https://www.googleapis.com/calendar/v3/calendars")return Response.json({id:"fictional@group.calendar.google.com"});
+  assert.ok(url.includes(encodeURIComponent("fictional@group.calendar.google.com")));
+  if(init.method==="POST"){
+    const body=JSON.parse(init.body);assert.equal(body.summary,"Care coverage");assert.ok(!init.body.includes("FICTIONAL PRIVATE"));
+    const event={...body,etag:'"fictional-etag"'};events.set(body.id,event);return Response.json(event);
+  }
+  if(init.method==="GET"){const event=events.get(url.split("/").at(-1));return Response.json(conflict?{...event,etag:'"changed"'}:event);}
+  throw Error("Unexpected test call");
+};
+const path="/api/households/a/integrations/google-calendar";
+const req=(p,user="owner-a",method="GET",requestOrigin=origin)=>new Request(origin+p,{method,headers:{Origin:requestOrigin,"oai-authenticated-user-id":"supabase:"+user,"oai-authenticated-user-email":user+"@example.invalid"}});
+const call=(p,user,method,requestOrigin)=>calendarRoute(req(p,user,method,requestOrigin),db,pilot);
+try{
+  await assert.rejects(pilot.transport("https://example.invalid",{}),/Invalid staging provider/);
+  assert.equal(calls.length,0);
+  assert.equal((await call(path,"caregiver")).status,403);
+  assert.equal((await call(path+"/connect","owner-a","POST","https://evil.invalid")).status,403);
+  const start=await call(path+"/connect","owner-a","POST");assert.equal(start.status,200);
+  const auth=new URL((await start.json()).authorizationUrl);assert.equal(auth.origin,"https://accounts.google.com");assert.equal(auth.searchParams.get("client_id"),"fictional-client");
+  const callback="/api/integrations/google-calendar/callback?"+new URLSearchParams({state:auth.searchParams.get("state"),code:"fictional-stage-code"});
+  assert.equal((await call(callback,"owner-b")).status,503);
+  assert.equal((await call(callback)).status,303);
+  assert.equal((await call(callback)).status,400);
+  const status=await (await call(path)).json();assert.equal(status.ready,true);assert.equal(status.syncEnabled,false);
+  let shift={title:"FICTIONAL PRIVATE",date:"2027-01-04",start:"08:00",end:"12:00",cadence:"One time",status:"Confirmed"};
+  db.raw.prepare("INSERT INTO care_entries(household_id,id,section,data,created_at,updated_at) VALUES ('a','s','schedules',?,'now','now')").run(JSON.stringify(shift));
+  db.raw.prepare("INSERT INTO care_entries(household_id,id,section,data,created_at,updated_at) VALUES ('b','s','schedules',?,'now','now')").run(JSON.stringify(shift));
+  const schedule=()=>runCalendarSchedule(db,pilot,"a","supabase:owner-a");
+  assert.equal(await schedule(),"disabled");
+  assert.equal(await runCalendarSchedule(db,pilot,"b","supabase:owner-b"),"disabled");
+  assert.equal((await call(path+"/resume","owner-a","POST")).status,200);
+  assert.equal(await schedule(),"idle");assert.equal(events.size,1);
+  assert.equal((await (await call(path)).json()).outcome,"idle");
+  db.raw.prepare("UPDATE calendar_schedule_revisions SET lock_id='fictional-lock',lock_expires_at=? WHERE household_id='a'").run(now+1000);
+  assert.equal((await call(path+"/pause","owner-a","POST")).status,409);
+  db.raw.exec("UPDATE calendar_schedule_revisions SET lock_id=NULL,lock_expires_at=NULL WHERE household_id='a'");
+  assert.equal((await call(path+"/pause","owner-a","POST")).status,200);
+  const afterPause=calls.length;assert.equal(await schedule(),"disabled");assert.equal(calls.length,afterPause);
+  assert.equal((await call(path+"/resume","owner-a","POST")).status,200);
+  shift={...shift,start:"09:00"};db.raw.prepare("UPDATE care_entries SET data=? WHERE household_id='a' AND id='s'").run(JSON.stringify(shift));
+  conflict=true;assert.equal(await schedule(),"review");const beforeReview=calls.length;assert.equal(await schedule(),"review");assert.equal(calls.length,beforeReview);
+  assert.equal((await call(path+"/pause","owner-a","POST")).status,200);
+  assert.equal((await call(path+"/resume","owner-a","POST")).status,409);
+  revokeFails=true;
+  assert.equal((await call(path+"/revoke","owner-a","POST")).status,200);
+  const revoked=await (await call(path)).json();assert.equal(revoked.status,"disabled");assert.equal(revoked.revocation,"manual_required");
+  assert.equal(db.raw.prepare("SELECT credential FROM calendar_connections WHERE household_id='a'").get().credential,null);
+  assert.equal((await call(path+"/connect","owner-a","POST")).status,409);
+  assert.equal((await call(path+"/confirm-revocation","owner-a","POST")).status,200);
+  const newGrant=await (await call(path+"/connect","owner-a","POST")).json();
+  const state2=new URL(newGrant.authorizationUrl).searchParams.get("state");
+  assert.equal((await call("/api/integrations/google-calendar/callback?"+new URLSearchParams({state:state2,code:"fictional-stage-code"}))).status,303);
+  revokeFails=false;assert.equal((await call(path+"/revoke","owner-a","POST")).status,200);
+  assert.equal((await (await call(path)).json()).revocation,"confirmed");
+  // No provider call after the marker is removed.
+  db.raw.exec("DELETE FROM calendar_stage_guard");
+  const before=calls.length;await assert.rejects(pilot.transport(GOOGLE_TOKEN_ENDPOINT,{}),/authorization unavailable/);assert.equal(calls.length,before);
+}finally{globalThis.fetch=original;}
+console.log("Staging: isolated configuration gates, staged OAuth, scheduler, pause/resume, conflict stop, revoke failure/success and marker removal passed.");
