@@ -2,6 +2,10 @@
 
 Standalone branch only. Dates reflect engineering work and owner-reported acceptance; this is not an automatic deployment log.
 
+## 2026-12-31 — Google Calendar persistent connector (local mock testing only)
+
+- Added migration 0004 and scoped consent, mapping and outbox tables; atomic one-use grant state, encrypted credentials, owner checks, generation/lease fencing, mock refresh/revoke and retry state. All five npm test suites and targeted TypeScript/lint passed in isolated harness. No live routes, scheduler, provider setup, remote migration or deployment.
+
 ## 2026-12-31 — Google Calendar connector foundation (local mock testing only)
 
 - Added isolated server-side redacted schedule projection and reconciliation planning, OAuth PKCE/state helpers, AES-GCM token sealing and injected-transport Google REST helpers. Mock connector and existing calendar tests, targeted TypeScript and lint passed. Full repository CI, persistent state/outbox, routes, UI, credentials and device acceptance pending; no live calendar writes or deployment.

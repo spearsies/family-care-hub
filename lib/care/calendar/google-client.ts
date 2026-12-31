@@ -95,3 +95,35 @@ export function googleCalendarClient(transport: Transport, accessToken: string) 
     },
   };
 }
+
+/** Explicitly injected transport; caller rechecks the lease and persists rotated
+ * credentials atomically. An omitted refresh token preserves the existing one. */
+export async function refreshCalendarToken(transport:Transport,input:{clientId:string;clientSecret:string;refreshToken:string}) {
+  if(![input.clientId,input.clientSecret,input.refreshToken].every(valid)) throw new Error("Invalid calendar credential");
+  let response:Response;
+  try {
+    response=await transport(GOOGLE_TOKEN_ENDPOINT,{method:"POST",redirect:"error",headers:{"Content-Type":"application/x-www-form-urlencoded"},
+      body:new URLSearchParams({client_id:input.clientId,client_secret:input.clientSecret,refresh_token:input.refreshToken,grant_type:"refresh_token"})});
+  } catch { throw new CalendarProviderError(503,"retry"); }
+  if(!response.ok) {
+    if(response.status===400) {
+      const err=await object(response);
+      if(err.error==="invalid_grant") throw new CalendarProviderError(400,"reconnect");
+    }
+    throw new CalendarProviderError(response.status,classify(response.status));
+  }
+  const data=await object(response);
+  if(!valid(data.access_token)||typeof data.token_type!=="string"||data.token_type.toLowerCase()!=="bearer"||
+    (data.scope!==undefined&&data.scope!==GOOGLE_CALENDAR_SCOPE)||typeof data.expires_in!=="number"||
+    !Number.isFinite(data.expires_in)||data.expires_in<=0||(data.refresh_token!==undefined&&!valid(data.refresh_token)))
+    throw new CalendarProviderError(400,"rejected");
+  return {accessToken:data.access_token,refreshToken:typeof data.refresh_token==="string"?data.refresh_token:input.refreshToken,expiresIn:data.expires_in};
+}
+
+/** For a separately authorized revocation workflow, after local work is fenced.
+ * Do not place token in query string or logs; no automatic remote cleanup. */
+export async function revokeCalendarToken(transport:Transport,token:string) {
+  if(!valid(token)) throw new Error("Invalid calendar credential");
+  await request(transport,"https://oauth2.googleapis.com/revoke",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},
+    body:new URLSearchParams({token})});
+}

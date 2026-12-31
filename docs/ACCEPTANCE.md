@@ -56,3 +56,12 @@ Do not mark the release as commercially ready until the applicable gates are met
 - [ ] Approved staging Google account configuration and real private calendar create/update/cancel, actual AiMOR profile refresh and privacy acceptance; no live provider operations to date.
 
 Do not interpret local helper tests as authorization, production readiness or end-to-end integration acceptance.
+
+## Google Calendar persistent connector — local mock evidence (2026-12-31)
+
+- [x] Additive migration 0004 applied to fictional in-memory database; existing care data preserved and cross-household foreign keys/cascade checked.
+- [x] Owner-only grant management; hashed state, encrypted verifier/refresh token, single-use callback, expiry and generation fencing.
+- [x] Duplicate/versioned outbox, exclusive/reclaimed leases, scoped credential lookup, retry state, owner removal and disconnect fences; no actual publisher.
+- [x] Mock Google refresh/revoke, invalid grant handling, and existing five-suite npm test command; targeted typecheck/lint.
+- [ ] Full current application build/CI; authenticated HTTP routes, transactional source/outbox and mapping commits, provider executor/ownership checks, rotation/revocation orchestration, UI, staging provider and device tests.
+- [ ] Explicit approval before remote migration, provider writes or production deployment.

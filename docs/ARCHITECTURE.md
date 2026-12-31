@@ -78,3 +78,5 @@ Consult the actual route handlers, validation and [role matrix](ADMIN_GUIDE.md) 
 ## Planned calendar connector — isolated foundation (2026-12-31)
 
 The Google Calendar feature branch introduces server-side projection, authorization/credential and injected-transport REST helper modules under `lib/care/calendar/`. These are not connected to HTTP routes, D1 or scheduled handlers; no live synchronization is available. See [design and implementation status](future/GOOGLE_CALENDAR_AIMOR.md).
+
+Calendar foundation increment 2 adds three additive D1 tables: `calendar_connections` (owner-bound state, encrypted credentials, enabled/generation), `calendar_event_mappings` (scoped external event identifiers and version fingerprints), and `calendar_outbox` (opaque versioned jobs, leases, retry state). Composite foreign keys cascade on household deletion. `lib/care/calendar/store.ts` performs current-owner and scope checks in SQL and atomically consumes state; these functions are not exposed as routes or executed by a scheduler. See the design for remaining integration and runtime safeguards.

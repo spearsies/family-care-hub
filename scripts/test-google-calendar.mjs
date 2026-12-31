@@ -110,3 +110,24 @@ for(const [status,kind] of [[401,"reconnect"],[409,"conflict"],[412,"conflict"],
   await assert.rejects(failing.insert(calId,event),e=>e instanceof CalendarProviderError && e.kind===kind && !e.message.includes("PRIVATE"));
 }
 console.log("Google Calendar pilot: privacy, recurrence, stable IDs, reconciliation, PKCE/state binding, token encryption, mocked REST and provider failures passed.");
+
+const {refreshCalendarToken,revokeCalendarToken}=await import("../lib/care/calendar/google-client.ts");
+const refreshInput={clientId:"fake-client",clientSecret:"fake-secret",refreshToken:"fake-old"};
+const refreshResult=await refreshCalendarToken(async(url,init)=>{
+  assert.equal(url,"https://oauth2.googleapis.com/token");
+  assert.equal(init.redirect,"error");
+  assert.equal(init.body.get("grant_type"),"refresh_token");
+  return Response.json({access_token:"fake-new-access",token_type:"Bearer",expires_in:3600});
+},refreshInput);
+assert.equal(refreshResult.refreshToken,"fake-old");
+assert.equal((await refreshCalendarToken(async()=>Response.json({...fakeToken,refresh_token:"fake-rotated"}),refreshInput)).refreshToken,"fake-rotated");
+await assert.rejects(refreshCalendarToken(async()=>Response.json({error:"invalid_grant",error_description:"private raw value"},{status:400}),refreshInput),
+  e=>e.kind==="reconnect"&&!e.message.includes("private"));
+await assert.rejects(refreshCalendarToken(async()=>Response.json({...fakeToken,scope:"https://www.googleapis.com/auth/calendar"}),refreshInput),e=>e.kind==="rejected");
+await revokeCalendarToken(async(url,init)=>{
+  assert.equal(url,"https://oauth2.googleapis.com/revoke");
+  assert.equal(init.body.get("token"),"fake-old");
+  assert.equal(init.redirect,"error");
+  return new Response(null,{status:200});
+},"fake-old");
+console.log("Mock refresh, rotation, rejected grants and revoke passed.");
