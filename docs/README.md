@@ -15,6 +15,7 @@ Current documentation for the **cloudflare-standalone** branch, maintained with 
 - [Release acceptance and security checklist](ACCEPTANCE.md) — evidence, risks and launch gates.
 - [Historical security review](SECURITY_REVIEW.md) — earlier review of main/Sites; read with the standalone checklist.
 - [Roadmap](../ROADMAP.md) and [changelog](../CHANGELOG.md).
+- [Future Google Calendar live sync and AiMOR display integration](future/GOOGLE_CALENDAR_AIMOR.md).
 - [Future Box and document integration](future/BOX_DOCUMENTS.md).
 - [Future Family Care Assistant (AI agent)](future/AI_ASSISTANT.md).
 

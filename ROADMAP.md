@@ -36,6 +36,10 @@
 - Configure custom domain, update invitation URL and redirect allowlists, verify monitoring, backups and recovery.
 - Continue scheduling/reminder improvements and accessible web/mobile testing.
 
+## Future feature: AiMOR and smart calendar displays
+
+See [Google Calendar and AiMOR integration design](docs/future/GOOGLE_CALENDAR_AIMOR.md), [Google Calendar live connection](https://app.clickup.com/t/1gaed0v9p31) and [AiMOR display backlog](https://app.clickup.com/t/1gaed0va0px). Implement opt-in, one-way publication on a private app-created Google secondary calendar, followed by authenticated AiMOR device validation using fictional events. Generic labels/times only by default, no public calendar links or broad personal-calendar access. Outlook bridge and two-way sync are later options; direct AiMOR API not verified. Not implemented, dependent on Google live sync and device compatibility.
+
 ## Future feature: documents and Box
 
 See [feature design](docs/future/BOX_DOCUMENTS.md) and [ClickUp backlog](https://app.clickup.com/t/1gaed0v9rgn). Phase in private document references, Box selection via authorized account, and optional secure upload/import after document-level permissions, scanning, recovery and privacy review. Not implemented.
