@@ -2,6 +2,10 @@
 
 Standalone branch only. Dates reflect engineering work and owner-reported acceptance; this is not an automatic deployment log.
 
+## 2026-12-31 — calendar integration research (planning only)
+
+- Added AiMOR smart display roadmap/backlog and Google Calendar REST/OAuth one-way sync design: dedicated app-created private calendar, token security, outbox/idempotence, event privacy, test gates and quota research. No implementation, provider configuration, calendar writes, or deployment.
+
 ## 2026-12-29 — repository governance (documentation only)
 
 - Established root AGENTS.md for coding-agent engineering, privacy/security, testing, change control, deployment approval, documentation, financial planning and ClickUp synchronization. Aligned the development workflow and documentation links. No application, schema, credentials or infrastructure changes.
