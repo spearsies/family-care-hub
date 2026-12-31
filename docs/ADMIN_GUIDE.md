@@ -54,3 +54,7 @@ Only the owner can delete a household via the Family access danger zone. Type th
 ## Before inviting more family members
 
 Test a trusted invited account in a separate browser session, confirm Pending changes to Joined, verify minimum role access, remove a fictional test invitation and verify revocation. Follow the [acceptance checklist](ACCEPTANCE.md) for a more complete test.
+
+### Google Calendar (feature branch preview)
+
+The owner-only panel on Caregiver Schedule explains the intended private secondary calendar and generic “Care coverage” labels. Live connection is not available; this increment exercises fictional consent only. No appointments, names, notes, contacts or payment data are exported. Local disconnect in the mock does not revoke an external grant. AiMOR setup still requires a future authorized test.

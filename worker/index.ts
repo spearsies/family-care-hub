@@ -1,4 +1,5 @@
 import handler from "vinext/server/fetch-handler";
+import { calendarRoute, isCalendarRoute } from "../lib/care/calendar/routes";
 import { standaloneAuth } from "./standalone-auth";
 const SECURITY_HEADERS: Record<string,string> = {
   "X-Content-Type-Options":"nosniff",
@@ -10,12 +11,12 @@ const SECURITY_HEADERS: Record<string,string> = {
 };
 const worker = {
   async fetch(request: Request, env: Cloudflare.Env, ctx: ExecutionContext) {
-    const response = await standaloneAuth(request,env,req=>handler.fetch(req,env,ctx));
+    const response = await standaloneAuth(request,env,req=>isCalendarRoute(new URL(req.url).pathname) ? calendarRoute(req,env.DB) : handler.fetch(req,env,ctx));
     if (response.status===101) return response;
     const secured = new Response(response.body,response);
     for (const [name,value] of Object.entries(SECURITY_HEADERS)) secured.headers.set(name,value);
     // The one-time OAuth code must not become a referrer after callback.
-    if (new URL(request.url).pathname === "/auth/complete") secured.headers.set("Referrer-Policy","no-referrer");
+    if (new URL(request.url).pathname === "/auth/complete" || isCalendarRoute(new URL(request.url).pathname)) secured.headers.set("Referrer-Policy","no-referrer");
     return secured;
   },
 };

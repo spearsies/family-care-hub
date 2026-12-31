@@ -16,6 +16,7 @@ const next = async r => {forwarded++;return Response.json({id:r.headers.get("oai
 assert.equal(stripIdentity(req("/")).get("oai-authenticated-user-id"),null);
 assert.equal((await standaloneAuth(req("/api/households"),{},next)).status,503);
 assert.equal((await standaloneAuth(req("/api/households"),env,next)).status,401);
+assert.equal((await standaloneAuth(req("/api/integrations/google-calendar/callback?code=fictional"),env,next)).status,401);
 assert.equal(forwarded,0,"anonymous and forged identities never reach household API");
 assert.equal((await standaloneAuth(req("/auth/start",{method:"POST",headers:{origin:"https://evil.test"},body:"method=google"}),env,next)).status,403);
 const login=await standaloneAuth(req("/auth/sign-in"),env,next);
@@ -59,6 +60,8 @@ try {
   assert.equal(ownerResponse.status,200);
   assert.deepEqual(await ownerResponse.json(),{id:"supabase:owner-id",email:owner});
   assert.equal(verified,2,"server verified token with supplied Supabase project");
+  const callbackResponse=await standaloneAuth(req("/api/integrations/google-calendar/callback?code=fictional",{headers:{cookie}}),env,next);
+  assert.deepEqual(await callbackResponse.json(),{id:"supabase:owner-id",email:owner});
   remoteUser={...remoteUser,id:"uninvited-id",email:"stranger@example.test"};
   assert.equal((await standaloneAuth(req("/api/households",{headers:{cookie}}),env,next)).status,401);
   remoteUser={...remoteUser,id:"invited-id",email:invite};

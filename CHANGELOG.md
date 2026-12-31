@@ -2,6 +2,10 @@
 
 Standalone branch only. Dates reflect engineering work and owner-reported acceptance; this is not an automatic deployment log.
 
+## 2026-12-31 — Google Calendar owner controls (mock-only)
+
+- Added verified Worker routing, owner-only status/connect/local-disconnect handling, a caregiver schedule integration panel, and simulated callback/provisioning with explicit test injection. Runtime remains disabled without even reading migration 0004; no real Google authorization or event writes, scheduler, remote revocation or deployment.
+
 ## 2026-12-31 — Google Calendar persistent connector (local mock testing only)
 
 - Added migration 0004 and scoped consent, mapping and outbox tables; atomic one-use grant state, encrypted credentials, owner checks, generation/lease fencing, mock refresh/revoke and retry state. All five npm test suites and targeted TypeScript/lint passed in isolated harness. No live routes, scheduler, provider setup, remote migration or deployment.

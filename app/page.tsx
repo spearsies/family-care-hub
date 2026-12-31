@@ -5,6 +5,7 @@ import { sections, sectionById, Entry, Section } from "./data";
 import ScheduleCalendar from "./schedule-calendar";
 import { shiftValidation, nextOccurrence } from "./care-calendar";
 import { done, attention } from "./care-status";
+import CalendarIntegration from "./calendar-integration";
 import FamilyAccess from "./family-access";
 import * as api from "./care-client";
 import { ApiError, type Household, type Role } from "./care-client";
@@ -161,6 +162,7 @@ export default function CareHub(){
     </div>
    </>:section&&<>
     {section.id==="schedules"&&<ScheduleCalendar rows={data.schedules||[]} canAdd={canWrite} onAdd={date=>start(section,undefined,date)} onEdit={row=>start(section,row)}/>}
+    {section.id==="schedules"&&role==="owner"&&<CalendarIntegration key={householdId} householdId={householdId}/>}
     {section.id==="payments"&&<div className="notice"><ShieldCheck size={21}/><span>Weekly payments only. Avoid storing bank details, account numbers or payment credentials. Amounts are optional.</span></div>}
     {section.id==="facilities"&&<div className="notice"><Building2 size={21}/><span>Compare care type, safety and staffing, engagement, location, estimated costs, availability and your impressions after visits.</span></div>}
     {section.id==="decisions"&&<div className="notice"><ShieldCheck size={21}/><span>Use this for next steps and family agreements, not legal documents or account information.</span></div>}

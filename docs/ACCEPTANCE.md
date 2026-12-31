@@ -65,3 +65,8 @@ Do not interpret local helper tests as authorization, production readiness or en
 - [x] Mock Google refresh/revoke, invalid grant handling, and existing five-suite npm test command; targeted typecheck/lint.
 - [ ] Full current application build/CI; authenticated HTTP routes, transactional source/outbox and mapping commits, provider executor/ownership checks, rotation/revocation orchestration, UI, staging provider and device tests.
 - [ ] Explicit approval before remote migration, provider writes or production deployment.
+
+## Google Calendar owner controls — mock-only (2026-12-31)
+
+- Local regression: authenticated callback boundary; spoofed header rejection; owner-only status and actions; cross-household and wrong role denied; exact Origin, state replay/expiry, provider-error redaction and local disconnect. Six npm test suites and targeted TS/lint.
+- Runtime feature unavailable; no D1 0004 access on default status route, no live provider transport, no automatic sync. Full app build/CI, responsive UI acceptance, job executor, external grant revocation, safe error recovery and approved staging Google/AiMOR acceptance remain required.
