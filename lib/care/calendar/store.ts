@@ -192,3 +192,38 @@ export async function failCalendarJob(db:D1Database,l:Lease,now:number,retry:boo
     .bind(retry?1:0,now+delay,...leaseArgs(l,now)).run();
   return r.meta.changes===1;
 }
+
+// A reconciliation pass owns a household lock in addition to its event lease.
+// Both are checked in the same SQL as acknowledgment/credential persistence.
+const lockWhere = "EXISTS (SELECT 1 FROM calendar_schedule_revisions r WHERE r.household_id=calendar_outbox.household_id AND r.lock_id=? AND r.lock_expires_at>?)";
+export async function syncLeaseCurrent(db:D1Database,l:Lease,lockId:string,now:number) {
+  checked(l,now);
+  return !!await db.prepare("SELECT 1 FROM calendar_outbox WHERE "+leaseWhere+" AND "+lockWhere).bind(...leaseArgs(l,now),lockId,now).first();
+}
+export async function persistLeaseRotation(db:D1Database,l:Lease,keys:Keys,token:string,lockId:string,now:number) {
+  checked(l,now);
+  const credential=JSON.stringify(await sealRefreshToken(keys.key,keys.version,credentialScope(l),token));
+  const r=await db.prepare("UPDATE calendar_connections SET credential=? WHERE household_id=? AND id=? AND generation=? AND EXISTS (SELECT 1 FROM calendar_outbox WHERE "+leaseWhere+" AND "+lockWhere+")")
+    .bind(credential,l.householdId,l.connectionId,l.generation,...leaseArgs(l,now),lockId,now).run();
+  return r.meta.changes===1;
+}
+
+/** Atomically acknowledge the actual provider result and the event lease.
+ * Source changes during a provider call must not erase the actual recorded side
+ * effect; the next reconciliation will compare against the new source revision. */
+export async function acknowledgeCalendarJob(db:D1Database,l:Lease,lockId:string,now:number,mapping:{occurrenceDate:string;fingerprint:string;etag:string}|null) {
+  checked(l,now);
+  const guard="EXISTS (SELECT 1 FROM calendar_outbox WHERE "+leaseWhere+" AND "+lockWhere+")";
+  const args=[...leaseArgs(l,now),lockId,now];
+  const scoped=[l.householdId,l.connectionId,l.generation,l.eventId];
+  if(mapping && (!/^\d{4}-\d{2}-\d{2}$/.test(mapping.occurrenceDate)||!/^[a-f0-9]{64}$/.test(mapping.fingerprint)||!required(mapping.etag))) throw new Error("Invalid calendar acknowledgment");
+  if((l.operation==="delete")!==(!mapping)) throw new Error("Invalid calendar acknowledgment");
+  const mutation=mapping
+    ? db.prepare("INSERT INTO calendar_event_mappings(household_id,connection_id,generation,event_id,occurrence_date,fingerprint,etag) SELECT ?,?,?,?,?,?,? WHERE "+guard+" ON CONFLICT(household_id,connection_id,generation,event_id) DO UPDATE SET occurrence_date=excluded.occurrence_date,fingerprint=excluded.fingerprint,etag=excluded.etag")
+      .bind(...scoped,mapping.occurrenceDate,mapping.fingerprint,mapping.etag,...args)
+    : db.prepare("DELETE FROM calendar_event_mappings WHERE household_id=? AND connection_id=? AND generation=? AND event_id=? AND "+guard).bind(...scoped,...args);
+  const done=db.prepare("UPDATE calendar_outbox SET status='done',lease_id=NULL,lease_expires_at=NULL WHERE "+leaseWhere+" AND "+lockWhere+" AND "+(mapping?"EXISTS":"NOT EXISTS")+" (SELECT 1 FROM calendar_event_mappings m WHERE m.household_id=calendar_outbox.household_id AND m.connection_id=calendar_outbox.connection_id AND m.generation=calendar_outbox.generation AND m.event_id=calendar_outbox.event_id)")
+    .bind(...args);
+  const results=await db.batch([mutation,done]);
+  return results[0].meta.changes===1 && results[1].meta.changes===1;
+}

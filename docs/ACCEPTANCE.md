@@ -70,3 +70,8 @@ Do not interpret local helper tests as authorization, production readiness or en
 
 - Local regression: authenticated callback boundary; spoofed header rejection; owner-only status and actions; cross-household and wrong role denied; exact Origin, state replay/expiry, provider-error redaction and local disconnect. Six npm test suites and targeted TS/lint.
 - Runtime feature unavailable; no D1 0004 access on default status route, no live provider transport, no automatic sync. Full app build/CI, responsive UI acceptance, job executor, external grant revocation, safe error recovery and approved staging Google/AiMOR acceptance remain required.
+
+## Calendar increment 4 — mock engine acceptance (2026-12-31)
+
+- Local tests: atomic schedule revision/rollback, non-schedule and household isolation, disabled/owner fence, generic create/update/delete, no duplicate after lost response, sealed token rotation, bounded retry, exclusive tick lock, in-flight revision/consent changes, terminal conflict/stale retry stop. Seven npm suites and targeted TS/ESLint.
+- Pending before live acceptance: complete build/CI, real D1 trigger and batch semantics in approved staging, scheduler bounds/quotas, tombstone and ambiguous delete recovery, safe manual review/activation/pause/resume/revocation, actual Google consent and AiMOR event display. No remote migrations or deployed publisher.

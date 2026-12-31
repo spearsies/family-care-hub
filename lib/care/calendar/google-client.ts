@@ -74,6 +74,24 @@ export function googleCalendarClient(transport: Transport, accessToken: string) 
       if (!valid(data.id) || data.id.toLowerCase() === "primary") throw new CalendarProviderError(502,"retry");
       return data.id;
     },
+    async inspect(calendarId:string,eventId:string) {
+      assertEventId(eventId);
+      const response=await request(transport,calendarPath(calendarId)+"/"+eventId,{method:"GET",headers:headers(accessToken)});
+      const value=await object(response);
+      const props=value.extendedProperties as {private?:{fchEvent?:unknown}}|undefined;
+      if(value.id!==eventId || props?.private?.fchEvent!==eventId || !valid(value.etag)) throw new CalendarProviderError(409,"conflict");
+      // Never return description/attendees or other provider content to callers.
+      const start=value.start as {dateTime?:unknown;timeZone?:unknown}|undefined;
+      const end=value.end as {dateTime?:unknown;timeZone?:unknown}|undefined;
+      const noExtra=!value.description&&!value.location&&!value.attendees&&!value.recurrence;
+      const matches=(expected:GoogleShiftEvent)=>{
+        const safe=safePayload(expected);
+        return noExtra && value.summary===safe.summary && value.visibility===safe.visibility && value.status===safe.status &&
+          typeof start?.dateTime==="string" && typeof end?.dateTime==="string" && Date.parse(start.dateTime)===Date.parse(safe.start.dateTime) &&
+          Date.parse(end.dateTime)===Date.parse(safe.end.dateTime) && start.timeZone===safe.start.timeZone && end.timeZone===safe.end.timeZone;
+      };
+      return {etag:value.etag,matches};
+    },
     async insert(calendarId: string,event:GoogleShiftEvent) {
       const r = await request(transport,calendarPath(calendarId),{method:"POST",headers:headers(accessToken),body:JSON.stringify(safePayload(event))});
       const data = await object(r);

@@ -118,3 +118,12 @@ export const calendarOutbox = sqliteTable("calendar_outbox", {
   check("calendar_outbox_operation",sql`${t.operation} IN ('create','update','delete')`),
   check("calendar_outbox_attempts",sql`${t.attemptCount} >= 0 AND ${t.sourceVersion} > 0 AND ${t.generation} > 0`),
 ]);
+
+// Atomic schedule revision is maintained by triggers in migration 0005.
+// Locks serialize a bounded reconciliation pass for a household.
+export const calendarScheduleRevisions = sqliteTable("calendar_schedule_revisions", {
+  householdId: text("household_id").primaryKey().notNull().references(() => households.id,{onDelete:"cascade"}),
+  revision: integer("revision").notNull().default(1),
+  lockId: text("lock_id"),
+  lockExpiresAt: integer("lock_expires_at"),
+}, t => [check("calendar_schedule_revision_positive",sql`${t.revision} > 0`)]);
